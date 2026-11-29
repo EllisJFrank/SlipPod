@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.ActivityManager
 import android.os.Looper
 import android.util.Log
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.EllisFrank.slippod.MainActivity
@@ -40,7 +41,7 @@ class PodcastTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val podcast = getUpdatedPodcast()
 
-        runBlocking { podcast.downloadEpisode(0, context) }
+        runBlocking { podcast.downloadEpisode(0, progress = mutableFloatStateOf(0f), context) }
     }
 
     fun getPodcast(): Podcast {

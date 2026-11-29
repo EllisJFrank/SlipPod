@@ -1,12 +1,16 @@
 package com.EllisFrank.slippod.data
 
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.util.Log
 import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.ui.graphics.ImageBitmap
+import androidx.room3.ColumnInfo
+import androidx.room3.Dao
+import androidx.room3.Delete
+import androidx.room3.Entity
+import androidx.room3.Insert
+import androidx.room3.PrimaryKey
+import androidx.room3.Query
 import com.EllisFrank.slippod.ui.showMessage
 import com.prof18.rssparser.RssParser
 import com.prof18.rssparser.model.RssChannel
@@ -14,10 +18,10 @@ import com.prof18.rssparser.model.RssItem
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
+import java.io.File
 import java.net.URL
 import java.security.MessageDigest
 import kotlin.text.orEmpty
-
 
 class Podcast(
     val url: String
@@ -25,14 +29,9 @@ class Podcast(
     class RssException(message: String? = null, cause: Throwable? = null) : Exception(message, cause)
     class HttpException(message: String? = null, cause: Throwable? = null) : Exception(message, cause)
 
-
     var latestRssXml: String? = null
     var rssChannel: RssChannel? = null
-    var image: Bitmap? = null
-    var imageFileName: String? = null
 
-    // Map of all downloaded episodes, key = GUID, value = filename
-    val downloadedEpisodes: MutableMap<String, String> = mutableMapOf()
 
     suspend fun updateRssChannel() {
         val request = Request.Builder().url(url).build()
@@ -43,11 +42,13 @@ class Podcast(
             throw HttpException("Could not execute request for RSS feed", e)
         }
 
+
+
         updateChannelFromRSS(response.body.string())
         Log.d("Podcast", "got rss feed with title: ${rssChannel?.title}")
     }
 
-    private suspend fun updateChannelFromRSS(xml: String) {
+    suspend fun updateChannelFromRSS(xml: String) {
         val rssParser = RssParser()
         try {
             rssChannel = rssParser.parse(xml)
@@ -57,41 +58,25 @@ class Podcast(
         }
     }
 
-     fun updateImage(context: Context) {
-         rssChannel
-             ?: throw IllegalStateException("rssChannel cannot be null")
-         val fileName = "${podcastIdentifier()}-coverimage"
-         val url = rssChannel?.image?.url
-              ?: throw IllegalStateException("rssChannel has no image (or image url")
-
-         val fileNameWithExtension = downloadToFile(URL(url), fileName, context)
-
-         imageFileName = fileNameWithExtension
-
-         image = BitmapFactory.decodeFile("${context.filesDir}/$imageFileName")
-             ?: throw IllegalStateException("image could not de decoded into bitmap")
+    suspend fun loadRssXml() {
+        val file = File(AppSettings.getStorageDirectory(), xmlFileName())
+        updateChannelFromRSS(file.readText())
     }
 
+    fun saveRssXml() {
+        latestRssXml ?: throw IllegalStateException("latestRssXml is null")
+
+        val file = File(AppSettings.getStorageDirectory(), xmlFileName())
+
+        file.writeText(latestRssXml.orEmpty())
+    }
+
+    fun xmlFileName(): String {
+        return "${podcastIdentifier()}.xml"
+    }
 
     fun isEpisodeDownloaded(index: Int): Boolean {
-        return isEpisodeDownloaded(getGuidFromIndex(index))
-    }
-
-    fun isEpisodeDownloaded(guid: String): Boolean {
-        return downloadedEpisodes.contains(guid)
-    }
-
-    fun getGuidFromIndex(index: Int): String {
-        rssChannel
-            ?: throw IllegalStateException("rssChannel cannot be null (run updateRssChannel first)")
-
-        val episode = rssChannel?.items[index]
-            ?: throw IllegalArgumentException("no episode with index $index")
-
-        val guid = episode.guid
-            ?: throw IllegalStateException("episode has no guid")
-
-        return guid
+        return (getEpisodeFile(index) != null)
     }
 
     fun episodeCount(): Int {
@@ -117,7 +102,7 @@ class Podcast(
         return rssChannel?.title
     }
 
-    suspend fun downloadEpisode(index: Int, progress: MutableFloatState, context: Context) {
+    fun downloadEpisode(index: Int, progress: MutableFloatState, context: Context) {
         rssChannel
             ?: throw IllegalStateException("rssChannel cannot be null (run updateRssChannel first)")
 
@@ -127,17 +112,18 @@ class Podcast(
         val audioUrl = URL(episode.audio
             ?: throw IllegalStateException("Audio url at index specified is null"))
 
-        val guid = episode.guid
-            ?: throw IllegalStateException("Episode has no guid")
-
-        val fileName = "${podcastIdentifier()}.${guid}"
+        val fileName = getEpisodeFileName(episode)
 
         Log.d("Podcast", "Attempting to download episode from url: $audioUrl")
 
-        val fileNameWithExtension = downloadToFile(audioUrl, fileName, context, progress)
+        downloadToFile(audioUrl, fileName, context, progress)
 
-        downloadedEpisodes[guid] = fileNameWithExtension
         showMessage("Successfully downloaded ${episode.title}", context)
+    }
+
+
+    private fun getEpisodeFileName(episode: RssItem): String {
+        return "${podcastIdentifier()}${episode.guid.orEmpty()}"
     }
 
     // Downloads a file and returns the file name (with extension)
@@ -176,7 +162,16 @@ class Podcast(
         val fileExtension = fileExtensionFromContentType(contentType)
         val fileNameWithExtension = "$fileName$fileExtension"
 
-        val file = context.openFileOutput(fileNameWithExtension, Context.MODE_PRIVATE)
+        if (AppSettings.getStorageDirectory() == null) {
+            showMessage("Must pick storage directory before saving", context)
+            throw IllegalStateException("Storage directory not picked yet")
+        }
+
+        val file = File(AppSettings.getStorageDirectory(), fileNameWithExtension)
+
+        Log.d("Podcast","writing to file: ${file.absolutePath}")
+
+        val fileOutput = file.outputStream()
 
         val responseStream = response.body.byteStream()
         val contentLength = getContentLength(response)
@@ -195,9 +190,10 @@ class Podcast(
                 break
             }
 
-            file.write(buffer, 0, bytesRead)
+            fileOutput.write(buffer, 0, bytesRead)
         }
         response.close()
+        fileOutput.close()
 
         return fileNameWithExtension
     }
@@ -217,17 +213,20 @@ class Podcast(
         return contentLength
     }
 
-    fun getEpisodeFileName(index: Int): String {
+    fun getEpisodeFile(index: Int): File? {
         rssChannel
             ?: throw IllegalStateException("rssChannel cannot be null (run updateRssChannel first)")
 
         val episode = rssChannel?.items[index]
             ?: throw IllegalArgumentException("no episode with index $index exists")
 
-        var fileName = downloadedEpisodes[episode.guid]
-            ?: throw IllegalArgumentException("episode with index $index is not downloaded")
+        for (file in AppSettings.getStorageDirectory()?.listFiles().orEmpty()) {
+            if (file.nameWithoutExtension == getEpisodeFileName(episode)) {
+                return file
+            }
+        }
 
-        return fileName
+        return null
     }
 
     private fun fileExtensionFromContentType(contentType: String): String {
@@ -248,11 +247,24 @@ class Podcast(
     // The identifier for each podcast is the sha256 hash of it's url.
     // This ensures each podcast will have its own ID even in the case of 2 identically titled podcasts
     // The hashed identifier gets used for filenames, or any case where the plain URL isn't suitable
-    private fun podcastIdentifier(): String {
+    fun podcastIdentifier(): String {
         val md = MessageDigest.getInstance("SHA-256")
         val hash = md.digest(url.toByteArray())
         val hashStr = hash.toHexString()
 
         return hashStr
     }
+
+    fun toSqlRow(): PodcastRow {
+        return PodcastRow(
+            podcastID = podcastIdentifier(),
+            url = url,
+        )
+    }
 }
+
+@Entity
+data class PodcastRow(
+    @PrimaryKey val podcastID: String,
+    @ColumnInfo(name = "url") val url: String,
+)

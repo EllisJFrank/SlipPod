@@ -20,6 +20,7 @@ class AudioPlayerService: MediaSessionService() {
     }
 
     override fun onDestroy() {
+        mediaSession?.player?.stop()
         mediaSession?.run {
             player.release()
             release()

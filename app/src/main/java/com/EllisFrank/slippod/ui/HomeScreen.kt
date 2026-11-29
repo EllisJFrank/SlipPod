@@ -19,7 +19,7 @@ fun Home(backStack: NavBackStack<NavKey>, modifier: Modifier = Modifier)  {
         ListButton("Subscriptions") { backStack.add(SubscriptionsScreen) }
         ListButton("Add Podcast") { backStack.add(AddPodcastScreen) }
         ListButton("Now Playing") { backStack.add(NowPlayingScreen) }
-        ListButton("Settings") {}
+        ListButton("Settings") { backStack.add(SettingsScreen) }
     }
 }
 

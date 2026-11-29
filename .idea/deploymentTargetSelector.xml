@@ -4,10 +4,10 @@
     <selectionStates>
       <SelectionState runConfigName="app">
         <option name="selectionMode" value="DROPDOWN" />
-        <DropdownSelection timestamp="2026-11-26T20:49:18.282443822Z">
+        <DropdownSelection timestamp="2026-11-28T05:35:15.202703853Z">
           <Target type="DEFAULT_BOOT">
             <handle>
-              <DeviceId pluginId="LocalEmulator" identifier="path=/home/ellisf/.config/.android/avd/Tcl_Flip_2.avd" />
+              <DeviceId pluginId="LocalEmulator" identifier="path=/home/ellisfrank/.android/avd/Tcl_Flipish_Expanded_Storage.avd" />
             </handle>
           </Target>
         </DropdownSelection>
@@ -15,43 +15,10 @@
       </SelectionState>
       <SelectionState runConfigName="useAppContext()">
         <option name="selectionMode" value="DROPDOWN" />
-        <DropdownSelection timestamp="2026-11-24T23:06:53.701303005Z">
+        <DropdownSelection timestamp="2026-11-28T05:25:05.673422492Z">
           <Target type="DEFAULT_BOOT">
             <handle>
-              <DeviceId pluginId="LocalEmulator" identifier="path=/home/ellisf/.android/avd/TCL_Flip_2.avd" />
-            </handle>
-          </Target>
-        </DropdownSelection>
-        <DialogSelection />
-      </SelectionState>
-      <SelectionState runConfigName="canDownloadPodcast()">
-        <option name="selectionMode" value="DROPDOWN" />
-        <DropdownSelection timestamp="2026-11-24T23:06:53.701303005Z">
-          <Target type="DEFAULT_BOOT">
-            <handle>
-              <DeviceId pluginId="LocalEmulator" identifier="path=/home/ellisf/.android/avd/TCL_Flip_2.avd" />
-            </handle>
-          </Target>
-        </DropdownSelection>
-        <DialogSelection />
-      </SelectionState>
-      <SelectionState runConfigName="canDownloadEpisode()">
-        <option name="selectionMode" value="DROPDOWN" />
-        <DropdownSelection timestamp="2026-11-24T23:06:53.701303005Z">
-          <Target type="DEFAULT_BOOT">
-            <handle>
-              <DeviceId pluginId="LocalEmulator" identifier="path=/home/ellisf/.android/avd/TCL_Flip_2.avd" />
-            </handle>
-          </Target>
-        </DropdownSelection>
-        <DialogSelection />
-      </SelectionState>
-      <SelectionState runConfigName="canSubscribeToPodcast()">
-        <option name="selectionMode" value="DROPDOWN" />
-        <DropdownSelection timestamp="2026-11-24T23:06:53.701303005Z">
-          <Target type="DEFAULT_BOOT">
-            <handle>
-              <DeviceId pluginId="LocalEmulator" identifier="path=/home/ellisf/.android/avd/TCL_Flip_2.avd" />
+              <DeviceId pluginId="LocalEmulator" identifier="path=/home/ellisfrank/.android/avd/Tcl_Flipish_Expanded_Storage.avd" />
             </handle>
           </Target>
         </DropdownSelection>

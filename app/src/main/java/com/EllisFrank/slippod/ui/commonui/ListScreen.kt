@@ -17,6 +17,7 @@ import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -63,9 +64,9 @@ fun HeaderPreview() {
 
 @Composable
 fun ListButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    ListRow(modifier = Modifier.clickable(onClick = onClick)) {
+    ListRow(modifier = modifier.clickable(onClick = onClick)) {
         Text(
-            modifier = Modifier
+            modifier = modifier
                 .fillMaxWidth(),
             text = text
         )
@@ -76,6 +77,13 @@ fun ListButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit)
 @Preview
 fun ListButtonPreview() {
     ListButton("Subscriptions", onClick = {})
+}
+
+@Composable
+fun ListText(text: String, fontSize: TextUnit = TextUnit.Unspecified, modifier: Modifier = Modifier) {
+    ListRow() {
+        Text(text, fontSize = fontSize, modifier = modifier)
+    }
 }
 
 @Composable

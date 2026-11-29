@@ -5,6 +5,7 @@ import androidx.media3.session.MediaController
 import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.core.net.toUri
@@ -30,10 +31,11 @@ fun Episode(podcastUrl: String, episodeIndex: Int, mediaController: MediaControl
         ?: throw IllegalArgumentException("podcast with index $episodeIndex doesn't exist")
 
     ListScreen(episode.title.orEmpty()) {
-        if (podcast.isEpisodeDownloaded(episodeIndex)) {
+        val isDownloading = remember { mutableStateOf(false) }
+
+        if (podcast.isEpisodeDownloaded(episodeIndex) && !isDownloading.value) {
             ListButton("Play") {
-                val fileName = podcast.getEpisodeFileName(episodeIndex)
-                val uri = File(context.filesDir, fileName).toUri()
+                val uri = podcast.getEpisodeFile(episodeIndex)?.toUri()
                 val mediaItem = MediaItem.Builder().setUri(uri).build()
 
                 mediaController?.setMediaItem(mediaItem)
@@ -48,14 +50,16 @@ fun Episode(podcastUrl: String, episodeIndex: Int, mediaController: MediaControl
                 mediaController?.play()
             }
 
-            var progress = remember { mutableFloatStateOf(0f) }
+            var downloadProgress = remember { mutableFloatStateOf(-1f) }
 
             ListButton("Download") {
                 showMessage("Downloading ${episode.title.orEmpty()}", context)
 
                 CoroutineScope(Dispatchers.IO).launch {
                     try {
-                        podcast.downloadEpisode(episodeIndex, progress, context)
+                        isDownloading.value = true
+                        podcast.downloadEpisode(episodeIndex, downloadProgress, context)
+                        isDownloading.value = false
                     } catch (e: Exception) {
                         Log.e(
                             "Episode Screen",
@@ -65,8 +69,8 @@ fun Episode(podcastUrl: String, episodeIndex: Int, mediaController: MediaControl
                     }
                 }
             }
-            if (progress.floatValue > 0f) {
-                ListButton("${progress.floatValue.toInt()}%") {}
+            if (downloadProgress.floatValue > 0f) {
+                ListButton("${downloadProgress.floatValue.toInt()}%") {}
             }
         }
     }
