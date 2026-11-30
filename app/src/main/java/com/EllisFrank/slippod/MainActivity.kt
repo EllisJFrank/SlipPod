@@ -34,6 +34,8 @@ import com.EllisFrank.slippod.ui.PickStorage
 import com.EllisFrank.slippod.ui.PickStorageScreen
 import com.EllisFrank.slippod.ui.Podcast
 import com.EllisFrank.slippod.ui.PodcastScreen
+import com.EllisFrank.slippod.ui.SearchForPodcast
+import com.EllisFrank.slippod.ui.SearchForPodcastScreen
 import com.EllisFrank.slippod.ui.Settings
 import com.EllisFrank.slippod.ui.SettingsScreen
 import com.EllisFrank.slippod.ui.Storage
@@ -93,6 +95,7 @@ class MainActivity : ComponentActivity() {
                         entry<ClearStorageLoadingScreen> { key ->
                             ClearStorageLoading(backStack, key.filesDeleted, key.totalFiles)
                         }
+                        entry<SearchForPodcastScreen> { SearchForPodcast(backStack, context) }
                     }
                 )
             }

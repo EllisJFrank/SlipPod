@@ -42,8 +42,6 @@ class Podcast(
             throw HttpException("Could not execute request for RSS feed", e)
         }
 
-
-
         updateChannelFromRSS(response.body.string())
         Log.d("Podcast", "got rss feed with title: ${rssChannel?.title}")
     }

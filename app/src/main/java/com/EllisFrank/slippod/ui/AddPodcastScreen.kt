@@ -2,11 +2,18 @@ package com.EllisFrank.slippod.ui
 
 import android.content.Context
 import android.util.Log
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavBackStack
@@ -15,8 +22,16 @@ import com.EllisFrank.slippod.data.PodcastManager
 import com.EllisFrank.slippod.ui.commonui.ListButton
 import com.EllisFrank.slippod.ui.commonui.ListRow
 import com.EllisFrank.slippod.ui.commonui.ListScreen
-import com.EllisFrank.slippod.ui.commonui.ListTextEntry
+import com.EllisFrank.slippod.ui.commonui.ListText
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.Response
+import okio.IOException
+import org.json.JSONObject
 
 @Serializable
 data object AddPodcastScreen : NavKey
@@ -25,7 +40,7 @@ data object AddPodcastScreen : NavKey
 fun AddPodcast(backStack: NavBackStack<NavKey>, context: Context) {
     ListScreen("Add Podcast") {
         ListButton("Search Online") {
-
+            backStack.add(SearchForPodcastScreen)
         }
         ListButton("Add Via RSS URL") {
             PodcastManager.subscribe("https://rss.buzzsprout.com/813801.rss", context)
@@ -37,13 +52,84 @@ fun AddPodcast(backStack: NavBackStack<NavKey>, context: Context) {
 data object SearchForPodcastScreen: NavKey
 
 @Composable
-fun SearchForPodcast(backStack: NavBackStack<NavKey>) {
-    ListRow {
-        TextField(
-            state = rememberTextFieldState("Enter Search"),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(8.dp)
+fun SearchForPodcast(backStack: NavBackStack<NavKey>, context: Context) {
+    ListScreen("Search For Podcast") {
+        val searchResults = remember {
+            mutableStateListOf<ApplePodcastResult>()
+        }
+
+        ListRow {
+
+            val state = rememberTextFieldState()
+            TextField(
+                state = state,
+                lineLimits = TextFieldLineLimits.SingleLine,
+                onKeyboardAction = { performDefaultAction ->
+                    CoroutineScope(Dispatchers.IO).launch {
+                        searchApplePodcasts(state.text.toString(), searchResults)
+                    }
+                    performDefaultAction()
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(8.dp),
+            )
+        }
+
+        LazyColumn() {
+            items(searchResults) { result ->
+                ListButton(result.name) {
+                    PodcastManager.subscribe(result.url, context)
+                }
+            }
+        }
+    }
+}
+
+private fun searchApplePodcasts(
+    searchTerm: String,
+    searchResults: SnapshotStateList<ApplePodcastResult>
+) {
+    searchResults.removeIf { true }
+    val httpCompatibleSearchTerm = searchTerm.replace(" ", "+")
+    val url = "https://itunes.apple.com/search?entity=podcast&term=$httpCompatibleSearchTerm"
+    Log.d("AddPodcast", "making request to url: $url")
+    val request = Request.Builder().url(url).build()
+    val response: Response
+
+    try {
+        response = OkHttpClient().newCall(request).execute()
+    } catch(e: Exception) {
+        throw IOException("Could not execute http request")
+    }
+
+    if (!response.isSuccessful) {
+        throw IOException("response indicated failure with code: ${response.code}")
+    }
+
+    parseApplePodcastResponse(response.body.string(), searchResults)
+}
+
+private data class ApplePodcastResult(var name: String, var url: String)
+
+private fun parseApplePodcastResponse(
+    response: String,
+    results: SnapshotStateList<ApplePodcastResult>
+) {
+    val json = JSONObject(response)
+    Log.d("AddPodcast", "got json response: ${json}")
+
+    val jsonResults = json.getJSONArray("results")
+
+    for (index in 0 until jsonResults.length()) {
+        val jsonPodcast = jsonResults.getJSONObject(index)
+        val name = jsonPodcast.getString("collectionName")
+        val url = jsonPodcast.getString("feedUrl")
+
+        Log.d("AddPodcast", "got result with name: $name")
+
+        results.add(
+            ApplePodcastResult(name, url)
         )
     }
 }
