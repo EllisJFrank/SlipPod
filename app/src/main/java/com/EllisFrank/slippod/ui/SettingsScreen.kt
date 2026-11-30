@@ -1,34 +1,32 @@
 package com.EllisFrank.slippod.ui
 
 import android.content.Context
+import android.text.format.DateUtils
 import android.text.format.Formatter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.MutableIntState
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.sp
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import com.EllisFrank.slippod.data.AppSettings
+import com.EllisFrank.slippod.data.SleepTimer
 import com.EllisFrank.slippod.ui.commonui.ListButton
 import com.EllisFrank.slippod.ui.commonui.ListRow
 import com.EllisFrank.slippod.ui.commonui.ListScreen
 import com.EllisFrank.slippod.ui.commonui.ListText
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
+import com.EllisFrank.slippod.ui.commonui.ListTextField
 import kotlinx.serialization.Serializable
 import java.io.File
-import java.util.zip.ZipFile
 
 @Serializable
 data object SettingsScreen: NavKey
@@ -39,7 +37,9 @@ fun Settings(backStack: NavBackStack<NavKey>) {
         ListButton("Storage") {
             backStack.add(StorageScreen)
         }
-        ListButton("Sleep Timer") { }
+        ListButton("Sleep Timer") {
+            backStack.add(SleepTimerScreen)
+        }
     }
 }
 
@@ -189,6 +189,46 @@ fun ClearStorageLoading(
                 backStack.removeAt(backStack.lastIndex)
                 backStack.removeAt(backStack.lastIndex)
             }
+        }
+    }
+}
+
+@Serializable
+data object SleepTimerScreen: NavKey
+
+@Composable
+fun SleepTimer(context: Context) {
+    ListScreen("Sleep Timer") {
+        ListText("Set Timer (Minutes)")
+
+        val textField = rememberTextFieldState()
+
+        ListTextField(
+            textField,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+        )
+
+        ListButton("Set") {
+            if (textField.text.toString().isEmpty()) {
+                showMessage("Must set a number to start sleep timer", context)
+                return@ListButton
+            }
+
+            val timeInSeconds = textField.text.toString().toInt() * 60
+
+            SleepTimer.start(timeInSeconds)
+        }
+
+        ListButton("Cancel") {
+            SleepTimer.cancel()
+        }
+
+        if (SleepTimer.isActive.value) {
+            val timeLeft = SleepTimer.totalTime.intValue - SleepTimer.timeElapsed.intValue
+//            val timeLeftStr = formatDuration(timeLeft)
+            val timeLeftStr = DateUtils.formatElapsedTime(timeLeft.toLong())
+
+            ListText("$timeLeftStr left")
         }
     }
 }

@@ -16,6 +16,7 @@ import androidx.sqlite.driver.AndroidSQLiteDriver
 import com.EllisFrank.slippod.data.AppDatabase
 import com.EllisFrank.slippod.data.AppSettings
 import com.EllisFrank.slippod.data.PodcastManager
+import com.EllisFrank.slippod.data.SleepTimer
 import com.EllisFrank.slippod.player.AudioPlayerService
 import com.EllisFrank.slippod.ui.AddPodcast
 import com.EllisFrank.slippod.ui.AddPodcastScreen
@@ -45,6 +46,8 @@ import com.EllisFrank.slippod.ui.SearchForPodcast
 import com.EllisFrank.slippod.ui.SearchForPodcastScreen
 import com.EllisFrank.slippod.ui.Settings
 import com.EllisFrank.slippod.ui.SettingsScreen
+import com.EllisFrank.slippod.ui.SleepTimer
+import com.EllisFrank.slippod.ui.SleepTimerScreen
 import com.EllisFrank.slippod.ui.Storage
 import com.EllisFrank.slippod.ui.StorageScreen
 import com.EllisFrank.slippod.ui.Subscriptions
@@ -75,6 +78,7 @@ class MainActivity : ComponentActivity() {
             AppSettings.initializeSettings(db.settingsDao(), context)
             PodcastManager.initializePodcastManager(db.podcastsDao())
         }
+
 
         setContent {
             SlipPodTheme {
@@ -114,6 +118,7 @@ class MainActivity : ComponentActivity() {
                         entry<DescriptionScreen> { key ->
                             Description(key.podcast)
                         }
+                        entry<SleepTimerScreen> { SleepTimer(context) }
                     }
                 )
             }
@@ -132,6 +137,7 @@ class MainActivity : ComponentActivity() {
             {
                 // MediaController is available here with controllerFuture.get()
                 mediaController = controllerFuture.get()
+                SleepTimer.mediaController = mediaController
             },
             MoreExecutors.directExecutor(),
         )

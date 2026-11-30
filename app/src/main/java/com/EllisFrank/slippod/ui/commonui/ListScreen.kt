@@ -4,7 +4,6 @@ import android.view.KeyEvent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,16 +15,18 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.input.KeyboardActionHandler
-import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.snapshots.SnapshotContextElement
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.TextUnit
@@ -139,27 +140,26 @@ fun ScrollableText(text: String, modifier: Modifier = Modifier, fontSize: TextUn
 }
 
 @Composable
-fun ListTextEntry(label: String, initialText: String) {
-    ListRow {
-        Column {
-            Row() {
-                Text(text = label)
-            }
-            Row() {
-                TextField(
-                    state = rememberTextFieldState(initialText = initialText),
-                    modifier = Modifier.fillMaxWidth(),
-                    onKeyboardAction = {}
-                )
-            }
-        }
-    }
-}
+fun ListTextField(
+    state: TextFieldState,
+    lineLimits: TextFieldLineLimits = TextFieldLineLimits.SingleLine,
+    keyboardOptions: KeyboardOptions = KeyboardOptions()
+) {
+    val focusRequester = remember { FocusRequester() }
 
-@Composable
-@Preview
-fun ListTextEntryPreview() {
-    ListTextEntry("Enter RSS Feed", "https://example.com/rss/...")
+    ListRow(
+        modifier = Modifier
+            .clickable() {
+                focusRequester.requestFocus()
+            }
+    ) {
+        TextField(
+            state = state,
+            lineLimits = lineLimits,
+            keyboardOptions = keyboardOptions,
+            modifier = Modifier.focusRequester(focusRequester)
+        )
+    }
 }
 
 @Composable
