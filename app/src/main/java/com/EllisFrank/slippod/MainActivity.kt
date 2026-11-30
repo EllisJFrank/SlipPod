@@ -11,6 +11,9 @@ import androidx.media3.session.SessionToken
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
+import androidx.room3.Room
+import androidx.sqlite.driver.AndroidSQLiteDriver
+import com.EllisFrank.slippod.data.AppDatabase
 import com.EllisFrank.slippod.data.AppSettings
 import com.EllisFrank.slippod.data.PodcastManager
 import com.EllisFrank.slippod.player.AudioPlayerService
@@ -62,10 +65,15 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val context: Context = this
 
+        val db =
+            Room.databaseBuilder<AppDatabase>(context, "PodcastManagerDb")
+                .setDriver(AndroidSQLiteDriver())
+                .build()
+
         // App settings and the podcast manager needs to be fully initialized before the UI can be used
         runBlocking {
             AppSettings.initializeSettings(context)
-            PodcastManager.initializePodcastManager(context)
+            PodcastManager.initializePodcastManager(db.podcastsDao())
         }
 
         setContent {

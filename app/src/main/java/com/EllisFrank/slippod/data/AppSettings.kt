@@ -64,6 +64,10 @@ object AppSettings {
         return Pair(null, null)
     }
 
+    fun saveSettings() {
+
+    }
+
     fun clearStorage(context: Context): Pair<MutableIntState?, MutableIntState?> {
         if (storageDirectory == null) {
             showMessage("Must select storage before clearing storage", context)

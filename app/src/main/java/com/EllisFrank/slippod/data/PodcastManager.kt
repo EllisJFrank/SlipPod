@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
 
 object PodcastManager {
     private val subscribedPodcasts: SnapshotStateMap<String, Podcast> = mutableStateMapOf()
-    private var db: AppDatabase? = null
+    private var podcastsDao: PodcastsDao? = null
 
     class PodcastError(message: String? = null, cause: Throwable? = null): Exception(message, cause)
 
@@ -54,11 +54,8 @@ object PodcastManager {
         subscribedPodcasts.remove(url)
     }
 
-    suspend fun initializePodcastManager(context: Context) {
-        db =
-            Room.databaseBuilder<AppDatabase>(context, "PodcastManagerDb")
-                .setDriver(AndroidSQLiteDriver())
-                .build()
+    suspend fun initializePodcastManager(dao: PodcastsDao) {
+        podcastsDao = dao
 
         loadFromDataBase()
     }
@@ -72,9 +69,9 @@ object PodcastManager {
     }
 
     suspend fun loadFromDataBase() {
-        db ?: throw IllegalStateException("db cannot be null when loading from database")
+        podcastsDao ?: throw IllegalStateException("db cannot be null when loading from database")
 
-        for ((_, url) in db?.podcastDao()?.getAll().orEmpty()) {
+        for ((_, url) in podcastsDao?.getAll().orEmpty()) {
             Log.d("PodcastManager", "adding url: $url from database")
             val podcast = Podcast(url)
             try {
@@ -94,20 +91,20 @@ object PodcastManager {
         // Without this, if a user unsubscribes from a podcast, it will reappear after closing and
         // opening the app
         // TODO: handle podcast unsubscribes more efficiently
-        for (podcastRow in db?.podcastDao()?.getAll().orEmpty()) {
-            db?.podcastDao()?.deleteAll(podcastRow)
+        for (podcastRow in podcastsDao?.getAll().orEmpty()) {
+            podcastsDao?.deleteAll(podcastRow)
         }
 
         for (podcast in subscribedPodcasts.values) {
             podcast.saveRssXml()
-            db?.podcastDao()?.insertAll(podcast.toSqlRow())
+            podcastsDao?.insertAll(podcast.toSqlRow())
         }
     }
 }
 
 @Database(entities = [PodcastRow::class], version = 1)
 abstract class AppDatabase: RoomDatabase() {
-    abstract fun podcastDao(): PodcastsDao
+    abstract fun podcastsDao(): PodcastsDao
 }
 
 @Dao
