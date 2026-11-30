@@ -46,10 +46,9 @@ fun Podcast(podcastUrl: String, backStack: NavBackStack<NavKey>, context: Contex
             }
         }
 
-        val focusRequester = remember { FocusRequester() }
-        EscapableListRow(focusRequester) {
+        EscapableListRow() { focusRequester ->
             LazyColumn(
-                modifier = Modifier.focusRequester((focusRequester))
+                modifier = Modifier.focusRequester(focusRequester)
             ) {
 
                 items(podcast.episodeCount()) { index ->

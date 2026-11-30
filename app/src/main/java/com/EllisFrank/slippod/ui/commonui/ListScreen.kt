@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,7 +33,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.FocusState
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.tooling.preview.Preview
@@ -83,18 +86,16 @@ fun HeaderPreview() {
 
 // A ListRow that can be entered with dpad center button and exited with the back button
 // Allows users to escape long lists/columns without having to scroll all the way to the top or bottom
-// focusRequester is used to set what element in the row should be focused upon clicking on the row
+// Upon clicking on the row, focus can be set in the content via { focusRequester ->
 @Composable
 fun EscapableListRow(
-    focusRequester: FocusRequester,
     modifier: Modifier = Modifier,
-    content: @Composable () -> Unit)
+    content: @Composable (focusRequester: FocusRequester) -> Unit)
 {
-    val focusManager = LocalFocusManager.current
+    val focusRequester = remember { FocusRequester() }
 
     ListRow(
-        paddingHorizontal = 0.dp,
-        paddingVertical = 0.dp,
+        contentPadding = PaddingValues(0.dp),
         modifier = modifier
             .clickable() {
                 focusRequester.requestFocus()
@@ -106,15 +107,21 @@ fun EscapableListRow(
 
                 when(keyEvent.nativeKeyEvent.keyCode) {
                     KeyEvent.KEYCODE_BACK -> {
-                        focusManager.moveFocus(FocusDirection.Exit)
-                        return@onKeyEvent true
+                        // If focus was freed successfully, capture the input
+                        // Otherwise, don't capture the input and allow it to execute it's normal behaviour
+                        // Without this, the back key doesn't do anything if focus is hovering on the EscapableListRow
+                        if (focusRequester.freeFocus()) {
+                            return@onKeyEvent true
+                        } else {
+                            return@onKeyEvent false
+                        }
                     }
                 }
 
                 return@onKeyEvent false
             }
     ) {
-        content()
+        content(focusRequester)
     }
 }
 
@@ -216,8 +223,7 @@ fun ListTextField(
 @Composable
 fun ListRow(
     modifier: Modifier = Modifier,
-    paddingHorizontal: Dp = 7.dp,
-    paddingVertical: Dp = 4.dp,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 7.dp, vertical = 4.dp),
     horizontalArrangement: Arrangement.Horizontal = Arrangement.Start,
     content: @Composable () -> Unit)
 {
@@ -225,10 +231,7 @@ fun ListRow(
         horizontalArrangement = horizontalArrangement,
         modifier = modifier
             .fillMaxWidth()
-            .padding(
-                horizontal = paddingHorizontal,
-                vertical = paddingVertical,
-            )
+            .padding(contentPadding)
     ) {
         content()
     }
