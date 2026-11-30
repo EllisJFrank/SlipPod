@@ -16,7 +16,7 @@ import androidx.sqlite.driver.AndroidSQLiteDriver
 import com.EllisFrank.slippod.data.AppDatabase
 import com.EllisFrank.slippod.data.AppSettings
 import com.EllisFrank.slippod.data.PodcastManager
-import com.EllisFrank.slippod.data.SleepTimer
+import com.EllisFrank.slippod.player.SleepTimer
 import com.EllisFrank.slippod.player.AudioPlayerService
 import com.EllisFrank.slippod.ui.AddPodcast
 import com.EllisFrank.slippod.ui.AddPodcastScreen

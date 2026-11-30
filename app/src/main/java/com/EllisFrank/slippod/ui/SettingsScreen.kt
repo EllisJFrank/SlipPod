@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import com.EllisFrank.slippod.data.AppSettings
-import com.EllisFrank.slippod.data.SleepTimer
+import com.EllisFrank.slippod.player.SleepTimer
 import com.EllisFrank.slippod.ui.commonui.ListButton
 import com.EllisFrank.slippod.ui.commonui.ListRow
 import com.EllisFrank.slippod.ui.commonui.ListScreen

@@ -1,4 +1,4 @@
-package com.EllisFrank.slippod.data
+package com.EllisFrank.slippod.player
 
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
