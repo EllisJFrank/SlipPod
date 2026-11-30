@@ -4,22 +4,14 @@ package com.EllisFrank.slippod.ui
 
 import android.content.Context
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import com.EllisFrank.slippod.data.Podcast
 import com.EllisFrank.slippod.data.PodcastManager
 import com.EllisFrank.slippod.ui.commonui.ListButton
-import com.EllisFrank.slippod.ui.commonui.ListDivider
-import com.EllisFrank.slippod.ui.commonui.ListRow
 import com.EllisFrank.slippod.ui.commonui.ListScreen
-import com.EllisFrank.slippod.ui.commonui.ListText
-import com.EllisFrank.slippod.ui.commonui.ScrollableText
+import com.EllisFrank.slippod.ui.commonui.ListTextScrollable
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -116,6 +108,6 @@ fun Description(podcast: Podcast) {
             .replace("<p>", "")
             .replace("</p>", "")
             .replace("<br>", "")
-        ScrollableText(description)
+        ListTextScrollable(description)
     }
 }

@@ -4,10 +4,10 @@
     <selectionStates>
       <SelectionState runConfigName="app">
         <option name="selectionMode" value="DROPDOWN" />
-        <DropdownSelection timestamp="2026-11-30T07:01:47.244898166Z">
+        <DropdownSelection timestamp="2026-11-30T07:07:49.841244484Z">
           <Target type="DEFAULT_BOOT">
             <handle>
-              <DeviceId pluginId="LocalEmulator" identifier="path=/home/ellisfrank/.android/avd/Tcl_Flipish_Expanded_Storage.avd" />
+              <DeviceId pluginId="PhysicalDevice" identifier="serial=XONFUWNJYPT4XOVG" />
             </handle>
           </Target>
         </DropdownSelection>

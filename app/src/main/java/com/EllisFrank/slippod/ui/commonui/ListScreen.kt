@@ -4,7 +4,7 @@ import android.view.KeyEvent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -33,8 +34,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 
@@ -103,8 +102,9 @@ fun ListText(text: String, modifier: Modifier = Modifier, fontSize: TextUnit = T
 }
 
 @Composable
-fun ScrollableText(text: String, modifier: Modifier = Modifier, fontSize: TextUnit = TextUnit.Unspecified) {
+fun ListTextScrollable(text: String, scrollAmount: Float = 22f, modifier: Modifier = Modifier, fontSize: TextUnit = TextUnit.Unspecified) {
     val scrollState = rememberScrollState()
+    val scope = rememberCoroutineScope()
     Box(
         modifier = modifier
             .focusable()
@@ -115,15 +115,15 @@ fun ScrollableText(text: String, modifier: Modifier = Modifier, fontSize: TextUn
 
                 when (keyEvent.nativeKeyEvent.keyCode) {
                     KeyEvent.KEYCODE_DPAD_UP -> {
-                        CoroutineScope(Dispatchers.Main).launch {
-                            scrollState.scrollBy(-14f)
+                        scope.launch {
+                            scrollState.animateScrollBy(-scrollAmount)
                         }
 
                         return@onKeyEvent true
                     }
                     KeyEvent.KEYCODE_DPAD_DOWN -> {
-                        CoroutineScope(Dispatchers.Main).launch {
-                            scrollState.scrollBy(14f)
+                        scope.launch {
+                            scrollState.animateScrollBy(scrollAmount)
                         }
 
                         return@onKeyEvent true
