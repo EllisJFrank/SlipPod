@@ -102,11 +102,6 @@ object PodcastManager {
     }
 }
 
-@Database(entities = [PodcastRow::class], version = 1)
-abstract class AppDatabase: RoomDatabase() {
-    abstract fun podcastsDao(): PodcastsDao
-}
-
 @Dao
 interface PodcastsDao {
     @Query("SELECT * FROM PodcastRow")
