@@ -54,7 +54,7 @@ class Podcast(
             rssChannel = rssParser.parse(xml)
             latestRssXml = xml
         } catch(e: Throwable) {
-            throw RssException("response was not valid RSS/XML", e)
+            throw RssException("xml was not valid RSS/XML", e)
         }
     }
 

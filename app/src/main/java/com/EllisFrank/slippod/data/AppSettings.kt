@@ -1,22 +1,17 @@
 package com.EllisFrank.slippod.data
 
 import android.content.Context
-import android.os.storage.StorageManager
 import android.util.Log
-import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.mutableIntStateOf
+import com.EllisFrank.slippod.ui.showMessage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import java.io.File
-import java.nio.file.Path
-import kotlin.io.path.CopyActionResult
 import kotlin.io.path.ExperimentalPathApi
-import kotlin.io.path.absolutePathString
 import kotlin.io.path.copyToRecursively
-import kotlin.io.path.deleteRecursively
 
 @Serializable
 object AppSettings {
@@ -69,12 +64,44 @@ object AppSettings {
         return Pair(null, null)
     }
 
+    fun clearStorage(context: Context): Pair<MutableIntState?, MutableIntState?> {
+        if (storageDirectory == null) {
+            showMessage("Must select storage before clearing storage", context)
+            return Pair(null, null)
+        }
+
+        val filesDeleted = mutableIntStateOf(0);
+        val totalFiles = mutableIntStateOf(0);
+
+        CoroutineScope(Dispatchers.IO).launch {
+            // Removing 1 for the "files" directory which won't get deleted
+            totalFiles.intValue = storageDirectory?.walkTopDown().orEmpty().toList().size - 1
+
+            for (file in storageDirectory?.walkBottomUp().orEmpty()) {
+                if (file.path == storageDirectory?.path) {
+                    continue
+                }
+
+                file.delete()
+                filesDeleted.intValue++
+            }
+
+            showMessage("Cleared Storage", context)
+        }
+
+        return Pair(filesDeleted, totalFiles)
+    }
+
     fun getStorageDirectory(): File? {
         return storageDirectory
     }
 
     // Picks default settings
     fun initializeSettings(context: Context) {
+        setDefaultSettings(context)
+    }
+
+    fun setDefaultSettings(context: Context) {
         // Pick file directory if only one is available
         val dirs = context.getExternalFilesDirs(null)
 

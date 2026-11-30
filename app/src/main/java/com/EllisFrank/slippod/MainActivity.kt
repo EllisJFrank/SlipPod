@@ -16,6 +16,10 @@ import com.EllisFrank.slippod.data.PodcastManager
 import com.EllisFrank.slippod.player.AudioPlayerService
 import com.EllisFrank.slippod.ui.AddPodcast
 import com.EllisFrank.slippod.ui.AddPodcastScreen
+import com.EllisFrank.slippod.ui.ClearStorage
+import com.EllisFrank.slippod.ui.ClearStorageLoading
+import com.EllisFrank.slippod.ui.ClearStorageLoadingScreen
+import com.EllisFrank.slippod.ui.ClearStorageScreen
 import com.EllisFrank.slippod.ui.Episode
 import com.EllisFrank.slippod.ui.EpisodeScreen
 import com.EllisFrank.slippod.ui.Home
@@ -32,6 +36,8 @@ import com.EllisFrank.slippod.ui.Podcast
 import com.EllisFrank.slippod.ui.PodcastScreen
 import com.EllisFrank.slippod.ui.Settings
 import com.EllisFrank.slippod.ui.SettingsScreen
+import com.EllisFrank.slippod.ui.Storage
+import com.EllisFrank.slippod.ui.StorageScreen
 import com.EllisFrank.slippod.ui.Subscriptions
 import com.EllisFrank.slippod.ui.SubscriptionsScreen
 import com.EllisFrank.slippod.ui.theme.SlipPodTheme
@@ -81,6 +87,11 @@ class MainActivity : ComponentActivity() {
                         }
                         entry<MovingStorageScreen> { key ->
                             MovingStorage(backStack, key.filesCopied, key.totalFiles)
+                        }
+                        entry<StorageScreen> { Storage(backStack) }
+                        entry<ClearStorageScreen> { ClearStorage(backStack, context) }
+                        entry<ClearStorageLoadingScreen> { key ->
+                            ClearStorageLoading(backStack, key.filesDeleted, key.totalFiles)
                         }
                     }
                 )

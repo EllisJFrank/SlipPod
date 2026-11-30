@@ -23,8 +23,12 @@ import com.EllisFrank.slippod.ui.commonui.ListButton
 import com.EllisFrank.slippod.ui.commonui.ListRow
 import com.EllisFrank.slippod.ui.commonui.ListScreen
 import com.EllisFrank.slippod.ui.commonui.ListText
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import java.io.File
+import java.util.zip.ZipFile
 
 @Serializable
 data object SettingsScreen: NavKey
@@ -32,15 +36,26 @@ data object SettingsScreen: NavKey
 @Composable
 fun Settings(backStack: NavBackStack<NavKey>) {
     ListScreen("Settings") {
-        ListButton("Pick Storage Folder") {
-            backStack.add(PickStorageScreen)
+        ListButton("Storage") {
+            backStack.add(StorageScreen)
         }
+        ListButton("Sleep Timer") { }
+    }
+}
+
+@Serializable
+data object StorageScreen: NavKey
+
+@Composable
+fun Storage(backStack: NavBackStack<NavKey>) {
+    ListScreen("Storage") {
+        ListButton("Pick Storage") { backStack.add(PickStorageScreen) }
+        ListButton("Clear Storage") { backStack.add(ClearStorageScreen) }
     }
 }
 
 @Serializable
 data object PickStorageScreen: NavKey
-
 
 @Composable
 fun PickStorage(backStack: NavBackStack<NavKey>, context: Context) {
@@ -128,6 +143,48 @@ fun MovingStorage(backStack: NavBackStack<NavKey>, filesCopied: MutableIntState,
     ListScreen("Copying Files to New Directory") {
         ListText("Copied ${filesCopied.intValue} out of ${totalFiles.intValue} files to new directory")
         if ( filesCopied.intValue >= totalFiles.intValue ) {
+            ListButton("Ok") {
+                backStack.removeAt(backStack.lastIndex)
+                backStack.removeAt(backStack.lastIndex)
+            }
+        }
+    }
+}
+
+@Serializable
+data object ClearStorageScreen: NavKey
+
+@Composable
+fun ClearStorage(backStack: NavBackStack<NavKey>, context: Context) {
+    ListScreen("Clear Storage") {
+        ListText("Are you sure you want to clear all storage?")
+        ListButton("Yes") {
+            val (filesDeleted, totalFiles) = AppSettings.clearStorage(context)
+
+            if (filesDeleted != null && totalFiles != null) {
+                backStack.add(ClearStorageLoadingScreen(filesDeleted, totalFiles))
+            }
+        }
+        ListButton("No") { backStack.removeAt(backStack.lastIndex) }
+    }
+}
+
+@Serializable
+data class ClearStorageLoadingScreen(
+    val filesDeleted: MutableIntState,
+    val totalFiles: MutableIntState
+): NavKey
+
+@Composable
+fun ClearStorageLoading(
+    backStack: NavBackStack<NavKey>,
+    filesDeleted: MutableIntState,
+    totalFiles: MutableIntState
+) {
+    ListScreen("Clear Storage") {
+        ListText("Clearing Storage")
+        ListText("Cleared ${filesDeleted.intValue} out of ${totalFiles.intValue} files")
+        if (filesDeleted.intValue >= totalFiles.intValue) {
             ListButton("Ok") {
                 backStack.removeAt(backStack.lastIndex)
                 backStack.removeAt(backStack.lastIndex)

@@ -67,8 +67,15 @@ object PodcastManager {
         for ((_, url) in db?.podcastDao()?.getAll().orEmpty()) {
             Log.d("PodcastManager", "adding url: $url from database")
             val podcast = Podcast(url)
-            podcast.loadRssXml()
-            subscribedPodcasts[podcast.url] = podcast
+            try {
+                podcast.loadRssXml()
+                subscribedPodcasts[podcast.url] = podcast
+            } catch(e: Exception) {
+                Log.e(
+                    "PodcastManager",
+                    "Could not load podcast with from files: ${e.message}"
+                )
+            }
         }
     }
 
