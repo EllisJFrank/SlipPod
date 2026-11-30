@@ -119,6 +119,14 @@ class Podcast(
         showMessage("Successfully downloaded ${episode.title}", context)
     }
 
+    fun removeAllFiles() {
+        for (file in AppSettings.getStorageDirectory()?.listFiles().orEmpty()) {
+            if (file.name.contains(podcastIdentifier())) {
+                Log.d("Podcast", "removing file: $file.name")
+                file.deleteRecursively()
+            }
+        }
+    }
 
     private fun getEpisodeFileName(episode: RssItem): String {
         return "${podcastIdentifier()}${episode.guid.orEmpty()}"

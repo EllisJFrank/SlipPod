@@ -44,6 +44,16 @@ object PodcastManager {
          }
     }
 
+    fun unsubscribe(url: String, context: Context) {
+        val podcast = subscribedPodcasts[url]
+            ?: throw IllegalStateException(
+                "tried to unsubscribe from podcast that user is not subscribed to"
+            )
+
+        podcast.removeAllFiles()
+        subscribedPodcasts.remove(url)
+    }
+
     suspend fun initializePodcastManager(context: Context) {
         db =
             Room.databaseBuilder<AppDatabase>(context, "PodcastManagerDb")

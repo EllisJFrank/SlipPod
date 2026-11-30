@@ -34,6 +34,8 @@ import com.EllisFrank.slippod.ui.PickStorage
 import com.EllisFrank.slippod.ui.PickStorageScreen
 import com.EllisFrank.slippod.ui.Podcast
 import com.EllisFrank.slippod.ui.PodcastScreen
+import com.EllisFrank.slippod.ui.ReallyUnsubscribe
+import com.EllisFrank.slippod.ui.ReallyUnsubscribeScreen
 import com.EllisFrank.slippod.ui.SearchForPodcast
 import com.EllisFrank.slippod.ui.SearchForPodcastScreen
 import com.EllisFrank.slippod.ui.Settings
@@ -76,7 +78,7 @@ class MainActivity : ComponentActivity() {
                         entry<SubscriptionsScreen> { Subscriptions(backStack) }
                         entry<AddPodcastScreen> { AddPodcast(backStack, context) }
                         entry<PodcastScreen> { key ->
-                            Podcast(key.podcastUrl, backStack)
+                            Podcast(key.podcastUrl, backStack, context)
                         }
                         entry<EpisodeScreen> { key ->
                             Episode(key.podcastUrl, key.episodeIndex, mediaController, context)
@@ -96,6 +98,9 @@ class MainActivity : ComponentActivity() {
                             ClearStorageLoading(backStack, key.filesDeleted, key.totalFiles)
                         }
                         entry<SearchForPodcastScreen> { SearchForPodcast(backStack, context) }
+                        entry<ReallyUnsubscribeScreen> { key ->
+                            ReallyUnsubscribe(key.podcastUrl, backStack, context)
+                        }
                     }
                 )
             }

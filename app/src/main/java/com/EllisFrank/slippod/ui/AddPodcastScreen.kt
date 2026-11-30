@@ -33,6 +33,7 @@ import okhttp3.Response
 import okio.IOException
 import org.json.JSONException
 import org.json.JSONObject
+import java.io.Serial
 import java.util.IllegalFormatException
 
 @Serializable
@@ -67,12 +68,19 @@ fun SearchForPodcast(backStack: NavBackStack<NavKey>, context: Context) {
                 state = state,
                 lineLimits = TextFieldLineLimits.SingleLine,
                 onKeyboardAction = { performDefaultAction ->
+                    // clunky way of clearing searchResults if there were previous results
+                    // without this, new searches would show on top of previous ones
+                    searchResults.removeIf { true }
+
                     CoroutineScope(Dispatchers.IO).launch {
                         try {
                             searchApplePodcasts(state.text.toString(), searchResults)
                         } catch(e: Exception) {
                             showMessage("Search unsuccessful", context)
-                            Log.e("AddPodcast", "Could not search for podcast: ${e.message}")
+                            Log.e(
+                                "AddPodcast",
+                                "Could not search for podcast: ${e.message}"
+                            )
                         }
                     }
                     performDefaultAction()
@@ -97,8 +105,6 @@ private fun searchApplePodcasts(
     searchTerm: String,
     searchResults: SnapshotStateList<ApplePodcastResult>
 ) {
-    // clunky way of clearing searchResults if there were previous results
-    searchResults.removeIf { true }
     val httpCompatibleSearchTerm = searchTerm.replace(" ", "+")
     val url = "https://itunes.apple.com/search?entity=podcast&term=$httpCompatibleSearchTerm"
     val request = Request.Builder().url(url).build()
