@@ -150,7 +150,7 @@ fun ListText(text: String, modifier: Modifier = Modifier, fontSize: TextUnit = T
 }
 
 @Composable
-fun ListTextScrollable(text: String, scrollAmount: Float = 22f, modifier: Modifier = Modifier, fontSize: TextUnit = TextUnit.Unspecified) {
+fun ListTextScrollable(text: String, modifier: Modifier = Modifier, scrollAmount: Float = 22f, fontSize: TextUnit = TextUnit.Unspecified) {
     val scrollState = rememberScrollState()
     val scope = rememberCoroutineScope()
     Box(
