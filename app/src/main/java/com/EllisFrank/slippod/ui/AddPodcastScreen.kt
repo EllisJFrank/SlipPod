@@ -31,7 +31,9 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
 import okio.IOException
+import org.json.JSONException
 import org.json.JSONObject
+import java.util.IllegalFormatException
 
 @Serializable
 data object AddPodcastScreen : NavKey
@@ -66,7 +68,12 @@ fun SearchForPodcast(backStack: NavBackStack<NavKey>, context: Context) {
                 lineLimits = TextFieldLineLimits.SingleLine,
                 onKeyboardAction = { performDefaultAction ->
                     CoroutineScope(Dispatchers.IO).launch {
-                        searchApplePodcasts(state.text.toString(), searchResults)
+                        try {
+                            searchApplePodcasts(state.text.toString(), searchResults)
+                        } catch(e: Exception) {
+                            showMessage("Search unsuccessful", context)
+                            Log.e("AddPodcast", "Could not search for podcast: ${e.message}")
+                        }
                     }
                     performDefaultAction()
                 },
@@ -90,24 +97,28 @@ private fun searchApplePodcasts(
     searchTerm: String,
     searchResults: SnapshotStateList<ApplePodcastResult>
 ) {
+    // clunky way of clearing searchResults if there were previous results
     searchResults.removeIf { true }
     val httpCompatibleSearchTerm = searchTerm.replace(" ", "+")
     val url = "https://itunes.apple.com/search?entity=podcast&term=$httpCompatibleSearchTerm"
-    Log.d("AddPodcast", "making request to url: $url")
     val request = Request.Builder().url(url).build()
     val response: Response
 
     try {
         response = OkHttpClient().newCall(request).execute()
     } catch(e: Exception) {
-        throw IOException("Could not execute http request")
+        throw IOException("Could not execute http request", e)
     }
 
     if (!response.isSuccessful) {
         throw IOException("response indicated failure with code: ${response.code}")
     }
 
-    parseApplePodcastResponse(response.body.string(), searchResults)
+    try {
+        parseApplePodcastResponse(response.body.string(), searchResults)
+    } catch (e: Exception) {
+        throw Exception("Could not parse apple podcast's api response", e)
+    }
 }
 
 private data class ApplePodcastResult(var name: String, var url: String)
@@ -117,7 +128,6 @@ private fun parseApplePodcastResponse(
     results: SnapshotStateList<ApplePodcastResult>
 ) {
     val json = JSONObject(response)
-    Log.d("AddPodcast", "got json response: ${json}")
 
     val jsonResults = json.getJSONArray("results")
 
