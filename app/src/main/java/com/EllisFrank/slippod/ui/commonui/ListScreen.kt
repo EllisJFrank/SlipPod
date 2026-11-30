@@ -11,9 +11,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.mandatorySystemGesturesPadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -27,10 +30,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -48,7 +54,6 @@ fun ListScreen(header: String, modifier: Modifier = Modifier, content: @Composab
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .navigationBarsPadding()
         ) {
             content()
         }
@@ -66,7 +71,6 @@ fun Header(text: String, modifier: Modifier = Modifier) {
             text = text,
             fontSize = 20.sp,
             color = MaterialTheme.colorScheme.onPrimary,
-            modifier = Modifier.padding(5.dp)
         )
     }
 }
@@ -75,6 +79,43 @@ fun Header(text: String, modifier: Modifier = Modifier) {
 @Preview
 fun HeaderPreview() {
     Header("SlipPod")
+}
+
+// A ListRow that can be entered with dpad center button and exited with the back button
+// Allows users to escape long lists/columns without having to scroll all the way to the top or bottom
+// focusRequester is used to set what element in the row should be focused upon clicking on the row
+@Composable
+fun EscapableListRow(
+    focusRequester: FocusRequester,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit)
+{
+    val focusManager = LocalFocusManager.current
+
+    ListRow(
+        paddingHorizontal = 0.dp,
+        paddingVertical = 0.dp,
+        modifier = modifier
+            .clickable() {
+                focusRequester.requestFocus()
+            }
+            .onKeyEvent { keyEvent ->
+                if (keyEvent.nativeKeyEvent.action != KeyEvent.ACTION_DOWN) {
+                    return@onKeyEvent false
+                }
+
+                when(keyEvent.nativeKeyEvent.keyCode) {
+                    KeyEvent.KEYCODE_BACK -> {
+                        focusManager.moveFocus(FocusDirection.Exit)
+                        return@onKeyEvent true
+                    }
+                }
+
+                return@onKeyEvent false
+            }
+    ) {
+        content()
+    }
 }
 
 @Composable
@@ -171,13 +212,23 @@ fun ListTextField(
     }
 }
 
+
 @Composable
-fun ListRow(modifier: Modifier = Modifier, horizontalArrangement: Arrangement.Horizontal = Arrangement.Start, content: @Composable () -> Unit) {
+fun ListRow(
+    modifier: Modifier = Modifier,
+    paddingHorizontal: Dp = 7.dp,
+    paddingVertical: Dp = 4.dp,
+    horizontalArrangement: Arrangement.Horizontal = Arrangement.Start,
+    content: @Composable () -> Unit)
+{
     Row(
         horizontalArrangement = horizontalArrangement,
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 7.dp, vertical = 4.dp)
+            .padding(
+                horizontal = paddingHorizontal,
+                vertical = paddingVertical,
+            )
     ) {
         content()
     }
