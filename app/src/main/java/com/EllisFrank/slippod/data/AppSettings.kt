@@ -97,6 +97,11 @@ object AppSettings {
     }
 
     suspend fun saveToDatabase() {
+        // Delete all current rows
+        for (settingsRow in settingsDao?.getAll().orEmpty()) {
+            settingsDao?.deleteAll(settingsRow)
+        }
+
         val storageDirectoryRow = SettingsRow(
             settingName = "storageDirectory",
             setting = storageDirectory?.absolutePath.orEmpty()
