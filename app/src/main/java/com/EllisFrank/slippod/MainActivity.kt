@@ -20,6 +20,8 @@ import com.EllisFrank.slippod.ui.ClearStorage
 import com.EllisFrank.slippod.ui.ClearStorageLoading
 import com.EllisFrank.slippod.ui.ClearStorageLoadingScreen
 import com.EllisFrank.slippod.ui.ClearStorageScreen
+import com.EllisFrank.slippod.ui.Description
+import com.EllisFrank.slippod.ui.DescriptionScreen
 import com.EllisFrank.slippod.ui.Episode
 import com.EllisFrank.slippod.ui.EpisodeScreen
 import com.EllisFrank.slippod.ui.Home
@@ -100,6 +102,9 @@ class MainActivity : ComponentActivity() {
                         entry<SearchForPodcastScreen> { SearchForPodcast(backStack, context) }
                         entry<ReallyUnsubscribeScreen> { key ->
                             ReallyUnsubscribe(key.podcastUrl, backStack, context)
+                        }
+                        entry<DescriptionScreen> { key ->
+                            Description(key.podcast)
                         }
                     }
                 )

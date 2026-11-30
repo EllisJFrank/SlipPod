@@ -1,8 +1,13 @@
 package com.EllisFrank.slippod.ui.commonui
 
+import android.view.KeyEvent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,17 +15,25 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshots.SnapshotContextElement
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 
 @Composable
@@ -81,9 +94,47 @@ fun ListButtonPreview() {
 }
 
 @Composable
-fun ListText(text: String, fontSize: TextUnit = TextUnit.Unspecified, modifier: Modifier = Modifier) {
+fun ListText(text: String, modifier: Modifier = Modifier, fontSize: TextUnit = TextUnit.Unspecified) {
     ListRow() {
         Text(text, fontSize = fontSize, modifier = modifier)
+    }
+}
+
+@Composable
+fun ScrollableText(text: String, modifier: Modifier = Modifier, fontSize: TextUnit = TextUnit.Unspecified) {
+    val scrollState = rememberScrollState()
+    Box(
+        modifier = modifier
+            .focusable()
+            .onKeyEvent { keyEvent ->
+                if (keyEvent.nativeKeyEvent.action != KeyEvent.ACTION_DOWN) {
+                    return@onKeyEvent false
+                }
+
+                when (keyEvent.nativeKeyEvent.keyCode) {
+                    KeyEvent.KEYCODE_DPAD_UP -> {
+                        CoroutineScope(Dispatchers.Main).launch {
+                            scrollState.scrollBy(-14f)
+                        }
+
+                        return@onKeyEvent true
+                    }
+                    KeyEvent.KEYCODE_DPAD_DOWN -> {
+                        CoroutineScope(Dispatchers.Main).launch {
+                            scrollState.scrollBy(14f)
+                        }
+
+                        return@onKeyEvent true
+                    }
+                }
+
+                return@onKeyEvent false
+            }
+    ) {
+        ListText(
+            text,
+            modifier.verticalScroll(scrollState),
+            fontSize)
     }
 }
 

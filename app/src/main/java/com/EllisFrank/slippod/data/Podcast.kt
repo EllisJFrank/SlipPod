@@ -100,6 +100,13 @@ class Podcast(
         return rssChannel?.title
     }
 
+    fun getDescription(): String? {
+        rssChannel
+            ?: throw IllegalStateException("rssChannel cannot be null (run updateRssChannel first)")
+
+        return rssChannel?.description
+    }
+
     fun downloadEpisode(index: Int, progress: MutableFloatState, context: Context) {
         rssChannel
             ?: throw IllegalStateException("rssChannel cannot be null (run updateRssChannel first)")

@@ -4,6 +4,8 @@ package com.EllisFrank.slippod.ui
 
 import android.content.Context
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.navigation3.runtime.NavBackStack
@@ -11,7 +13,10 @@ import androidx.navigation3.runtime.NavKey
 import com.EllisFrank.slippod.data.Podcast
 import com.EllisFrank.slippod.data.PodcastManager
 import com.EllisFrank.slippod.ui.commonui.ListButton
+import com.EllisFrank.slippod.ui.commonui.ListRow
 import com.EllisFrank.slippod.ui.commonui.ListScreen
+import com.EllisFrank.slippod.ui.commonui.ListText
+import com.EllisFrank.slippod.ui.commonui.ScrollableText
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseContextualSerialization
 
@@ -24,6 +29,10 @@ fun Podcast(podcastUrl: String, backStack: NavBackStack<NavKey>, context: Contex
     val podcast = PodcastManager.getPodcast(podcastUrl) ?: return
 
     ListScreen(podcast.getTitle().orEmpty()) {
+        ListButton("Description") {
+            backStack.add(DescriptionScreen(podcast))
+        }
+
         ListButton("Unsubscribe") {
             backStack.add(ReallyUnsubscribeScreen(podcast.url))
         }
@@ -63,5 +72,22 @@ fun ReallyUnsubscribe(podcastUrl: String, backStack: NavBackStack<NavKey>, conte
                 throw Exception("Could not unsubscribe from podcast with url $podcastUrl", e)
             }
         }
+    }
+}
+
+@Serializable
+data class DescriptionScreen(var podcast: Podcast): NavKey
+
+@Composable
+fun Description(podcast: Podcast) {
+    ListScreen(podcast.getTitle().orEmpty()) {
+        val description = podcast
+            .getDescription()
+            .orEmpty()
+            // TODO: actually parse the HTML
+            .replace("<p>", "")
+            .replace("</p>", "")
+            .replace("<br>", "")
+        ScrollableText(description)
     }
 }
