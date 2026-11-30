@@ -19,6 +19,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -137,6 +138,14 @@ fun ScrollableText(text: String, modifier: Modifier = Modifier, fontSize: TextUn
             modifier.verticalScroll(scrollState),
             fontSize)
     }
+}
+
+@Composable
+fun ListDivider() {
+    HorizontalDivider(
+        thickness = 2.dp,
+        modifier = Modifier.padding(5.dp)
+    )
 }
 
 @Composable

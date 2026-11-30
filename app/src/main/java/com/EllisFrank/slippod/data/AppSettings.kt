@@ -25,6 +25,7 @@ object AppSettings {
     private var storageDirectory: File? = null
     private var settingsDao: AppSettingsDao? = null
 
+    // TODO: make this function not garbage
     @OptIn(ExperimentalPathApi::class)
     fun setStorageDirectory(newDir: File, copyFiles: Boolean): Pair<MutableIntState?, MutableIntState?> {
         // If a fileDirectory was chosen before, move all files over to new directory

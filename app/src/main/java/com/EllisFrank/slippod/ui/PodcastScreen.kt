@@ -6,17 +6,23 @@ import android.content.Context
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import com.EllisFrank.slippod.data.Podcast
 import com.EllisFrank.slippod.data.PodcastManager
 import com.EllisFrank.slippod.ui.commonui.ListButton
+import com.EllisFrank.slippod.ui.commonui.ListDivider
 import com.EllisFrank.slippod.ui.commonui.ListRow
 import com.EllisFrank.slippod.ui.commonui.ListScreen
 import com.EllisFrank.slippod.ui.commonui.ListText
 import com.EllisFrank.slippod.ui.commonui.ScrollableText
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseContextualSerialization
 
@@ -36,6 +42,28 @@ fun Podcast(podcastUrl: String, backStack: NavBackStack<NavKey>, context: Contex
         ListButton("Unsubscribe") {
             backStack.add(ReallyUnsubscribeScreen(podcast.url))
         }
+
+        ListButton("Refresh") {
+            CoroutineScope(Dispatchers.IO).launch {
+                podcast.updateRssChannel()
+            }
+        }
+
+        ListButton("Episodes") {
+            backStack.add(EpisodesScreen(podcast.url))
+        }
+    }
+}
+
+@Serializable
+data class EpisodesScreen(var podcastUrl: String): NavKey
+
+@Composable
+fun Episodes(podcastUrl: String, backStack: NavBackStack<NavKey>) {
+    val podcast = PodcastManager.getPodcast(podcastUrl)
+        ?: throw IllegalStateException("podcast cannot be null")
+
+    ListScreen(podcast.getTitle().orEmpty()) {
         LazyColumn() {
 
             items(podcast.episodeCount()) { index ->
@@ -46,7 +74,7 @@ fun Podcast(podcastUrl: String, backStack: NavBackStack<NavKey>, context: Contex
                     ?: throw IllegalStateException("podcast title is empty")
 
                 ListButton(title) {
-                    backStack.add(EpisodeScreen(podcastUrl, index))
+                    backStack.add(EpisodeScreen(podcast.url, index))
                 }
             }
         }

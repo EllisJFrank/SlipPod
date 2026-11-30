@@ -140,6 +140,7 @@ class Podcast(
     }
 
     // Downloads a file and returns the file name (with extension)
+    // TODO: move downloads to it's own DownloadManager that will safely stop in-progress downloads on app close
     private fun downloadToFile(
         url: URL,
         fileName: String,

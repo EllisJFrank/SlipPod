@@ -28,6 +28,8 @@ import com.EllisFrank.slippod.ui.Description
 import com.EllisFrank.slippod.ui.DescriptionScreen
 import com.EllisFrank.slippod.ui.Episode
 import com.EllisFrank.slippod.ui.EpisodeScreen
+import com.EllisFrank.slippod.ui.Episodes
+import com.EllisFrank.slippod.ui.EpisodesScreen
 import com.EllisFrank.slippod.ui.Home
 import com.EllisFrank.slippod.ui.HomeScreen
 import com.EllisFrank.slippod.ui.MoveStorage
@@ -119,6 +121,9 @@ class MainActivity : ComponentActivity() {
                             Description(key.podcast)
                         }
                         entry<SleepTimerScreen> { SleepTimer(context) }
+                        entry<EpisodesScreen> { key ->
+                            Episodes(key.podcastUrl, backStack)
+                        }
                     }
                 )
             }
