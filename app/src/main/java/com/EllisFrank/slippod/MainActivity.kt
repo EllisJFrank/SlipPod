@@ -66,13 +66,13 @@ class MainActivity : ComponentActivity() {
         val context: Context = this
 
         val db =
-            Room.databaseBuilder<AppDatabase>(context, "PodcastManagerDb")
+            Room.databaseBuilder<AppDatabase>(context, "appDatabase")
                 .setDriver(AndroidSQLiteDriver())
                 .build()
 
         // App settings and the podcast manager needs to be fully initialized before the UI can be used
         runBlocking {
-            AppSettings.initializeSettings(context)
+            AppSettings.initializeSettings(db.settingsDao(), context)
             PodcastManager.initializePodcastManager(db.podcastsDao())
         }
 
@@ -140,6 +140,7 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         runBlocking {
             PodcastManager.saveToDatabase()
+            AppSettings.saveToDatabase()
         }
 
         super.onStop()
