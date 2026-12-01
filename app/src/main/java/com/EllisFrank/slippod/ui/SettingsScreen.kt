@@ -13,18 +13,25 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import com.EllisFrank.slippod.data.AppSettings
+import com.EllisFrank.slippod.data.AppSettingsViewModel
+import com.EllisFrank.slippod.data.FileStorageViewModel
 import com.EllisFrank.slippod.player.SleepTimer
 import com.EllisFrank.slippod.ui.commonui.ListButton
 import com.EllisFrank.slippod.ui.commonui.ListRow
 import com.EllisFrank.slippod.ui.commonui.ListScreen
 import com.EllisFrank.slippod.ui.commonui.ListText
 import com.EllisFrank.slippod.ui.commonui.ListTextField
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.serialization.Serializable
 import java.io.File
 
@@ -58,35 +65,29 @@ fun Storage(backStack: NavBackStack<NavKey>) {
 data object PickStorageScreen: NavKey
 
 @Composable
-fun PickStorage(backStack: NavBackStack<NavKey>, context: Context) {
+fun PickStorage(
+    backStack: NavBackStack<NavKey>,
+    context: Context,
+    appSettingsViewModel: AppSettingsViewModel = viewModel(),
+    ) {
     ListScreen("Pick Storage Folder") {
+        val appSettings = appSettingsViewModel.appSettings.collectAsStateWithLifecycle()
+
         LazyColumn() {
+            // Potentially blocking, should probably be accessed through a view model, but whatever
             val dirs = context.getExternalFilesDirs(null)
 
             items(dirs) { dir ->
                 ListRow(
                     modifier = Modifier
                         .clickable(onClick = {
-                            if (AppSettings.getStorageDirectory() == null) {
-                                AppSettings.setStorageDirectory(dir, true)
-                                backStack.removeAt(backStack.lastIndex)
-                            } else {
-                                backStack.add(MoveStorageScreen(dir.absolutePath))
-                            }
+                            backStack.add(MoveStorageScreen(dir.absolutePath))
                         })
                 ) {
-                    if (AppSettings.getStorageDirectory() == dir) {
-                        Text(
-                            text = dir.absolutePath,
-                            fontSize = 12.sp,
-                            modifier = Modifier.background(MaterialTheme.colorScheme.primaryFixedDim)
-                        )
-                    } else {
-                        Text(
-                            text = dir.absolutePath,
-                            fontSize = 12.sp,
-                        )
-                    }
+                    Text(
+                        text = dir.absolutePath,
+                        fontSize = 12.sp,
+                    )
                 }
                 ListRow {
                     val usableSpace = Formatter.formatFileSize(context, dir.usableSpace)
@@ -94,7 +95,7 @@ fun PickStorage(backStack: NavBackStack<NavKey>, context: Context) {
 
                     var message = "$usableSpace available out of $totalSize"
 
-                    if (AppSettings.getStorageDirectory() == dir) {
+                    if (appSettings.value.storageDirectory == dir.absolutePath) {
                         message += " (selected)"
                     }
 
@@ -110,7 +111,12 @@ fun PickStorage(backStack: NavBackStack<NavKey>, context: Context) {
 data class MoveStorageScreen(var newDir: String): NavKey
 
 @Composable
-fun MoveStorage(backStack: NavBackStack<NavKey>, newDir: String) {
+fun MoveStorage(
+    backStack: NavBackStack<NavKey>,
+    newDir: String,
+    appSettingsViewModel: AppSettingsViewModel = viewModel(),
+    fileStorageViewModel: FileStorageViewModel = viewModel(),
+) {
     ListScreen("Pick Storage Folder") {
         ListText("Copy all content from previous storage folder to new folder?")
         ListText(
@@ -119,30 +125,34 @@ fun MoveStorage(backStack: NavBackStack<NavKey>, newDir: String) {
             modifier = Modifier
         )
         ListButton("Yes") {
-            val (filesCopied, totalFiles) = AppSettings.setStorageDirectory(File(newDir), true)
+            val oldDir = appSettingsViewModel.appSettings.value.storageDirectory
+                ?: throw IllegalStateException("appSettings.StorageDirectory is null")
 
-            filesCopied
-                ?: throw IllegalStateException("filesCopied cannot be null when setting storage directory with copyFiles = true")
 
-            totalFiles
-                ?: throw IllegalStateException("totalFiles cannot be null when setting storage directory with copyFiles = true")
+            val totalFiles = fileStorageViewModel.getTotalFiles()
+            val flow = fileStorageViewModel.moveStorage(oldDir, newDir)
+            appSettingsViewModel.setStorageDirectory(newDir)
 
-            backStack.add(MovingStorageScreen(filesCopied, totalFiles))
+            backStack.add(MovingStorageScreen(flow, totalFiles))
         }
         ListButton("No") {
-            AppSettings.setStorageDirectory(File(newDir), false)
+            fileStorageViewModel.deleteAllFiles()
+            appSettingsViewModel.setStorageDirectory(newDir)
+            backStack.removeAt(backStack.lastIndex)
         }
     }
 }
 
 @Serializable
-data class MovingStorageScreen(val filesCopied: MutableIntState, val totalFiles: MutableIntState): NavKey
+data class MovingStorageScreen(val filesCopiedFlow: Flow<Int>, val totalFiles: Int): NavKey
 
 @Composable
-fun MovingStorage(backStack: NavBackStack<NavKey>, filesCopied: MutableIntState, totalFiles: MutableIntState) {
+fun MovingStorage(backStack: NavBackStack<NavKey>, filesCopiedFlow: Flow<Int>, totalFiles: Int) {
     ListScreen("Copying Files to New Directory") {
-        ListText("Copied ${filesCopied.intValue} out of ${totalFiles.intValue} files to new directory")
-        if ( filesCopied.intValue >= totalFiles.intValue ) {
+        val filesCopied = filesCopiedFlow.collectAsStateWithLifecycle(0)
+
+        ListText("Copied ${filesCopied.value} out of ${totalFiles} files to new directory")
+        if ( filesCopied.value >= totalFiles ) {
             ListButton("Ok") {
                 backStack.removeAt(backStack.lastIndex)
                 backStack.removeAt(backStack.lastIndex)
@@ -155,15 +165,18 @@ fun MovingStorage(backStack: NavBackStack<NavKey>, filesCopied: MutableIntState,
 data object ClearStorageScreen: NavKey
 
 @Composable
-fun ClearStorage(backStack: NavBackStack<NavKey>, context: Context) {
+fun ClearStorage(
+    backStack: NavBackStack<NavKey>,
+    fileStorageViewModel:
+    FileStorageViewModel)
+{
     ListScreen("Clear Storage") {
         ListText("Are you sure you want to clear all storage?")
         ListButton("Yes") {
-            val (filesDeleted, totalFiles) = AppSettings.clearStorage(context)
+            val totalFiles = fileStorageViewModel.getTotalFiles()
+            val filesDeletedFlow = fileStorageViewModel.deleteAllFilesWithProgress()
 
-            if (filesDeleted != null && totalFiles != null) {
-                backStack.add(ClearStorageLoadingScreen(filesDeleted, totalFiles))
-            }
+            backStack.add(ClearStorageLoadingScreen(filesDeletedFlow, totalFiles))
         }
         ListButton("No") { backStack.removeAt(backStack.lastIndex) }
     }
@@ -171,20 +184,21 @@ fun ClearStorage(backStack: NavBackStack<NavKey>, context: Context) {
 
 @Serializable
 data class ClearStorageLoadingScreen(
-    val filesDeleted: MutableIntState,
-    val totalFiles: MutableIntState
+    val filesDeletedFlow: Flow<Int>,
+    val totalFiles: Int
 ): NavKey
 
 @Composable
 fun ClearStorageLoading(
     backStack: NavBackStack<NavKey>,
-    filesDeleted: MutableIntState,
-    totalFiles: MutableIntState
+    filesDeletedFlow: Flow<Int>,
+    totalFiles: Int
 ) {
     ListScreen("Clear Storage") {
+        val filesDeleted = filesDeletedFlow.collectAsStateWithLifecycle(0)
         ListText("Clearing Storage")
-        ListText("Cleared ${filesDeleted.intValue} out of ${totalFiles.intValue} files")
-        if (filesDeleted.intValue >= totalFiles.intValue) {
+        ListText("Cleared ${filesDeleted.value} out of $totalFiles files")
+        if (filesDeleted.value >= totalFiles) {
             ListButton("Ok") {
                 backStack.removeAt(backStack.lastIndex)
                 backStack.removeAt(backStack.lastIndex)

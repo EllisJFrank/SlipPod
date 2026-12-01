@@ -5,16 +5,13 @@ import android.util.Log
 import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.room3.ColumnInfo
-import androidx.room3.Dao
-import androidx.room3.Delete
 import androidx.room3.Entity
-import androidx.room3.Insert
 import androidx.room3.PrimaryKey
-import androidx.room3.Query
 import com.EllisFrank.slippod.ui.showMessage
 import com.prof18.rssparser.RssParser
 import com.prof18.rssparser.model.RssChannel
 import com.prof18.rssparser.model.RssItem
+import kotlinx.coroutines.flow.Flow
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
@@ -28,7 +25,7 @@ class Podcast(
 ) {
     class RssException(message: String? = null, cause: Throwable? = null) : Exception(message, cause)
     class HttpException(message: String? = null, cause: Throwable? = null) : Exception(message, cause)
-
+    
     var latestRssXml: String? = null
     var rssChannel: RssChannel? = null
 
@@ -57,16 +54,22 @@ class Podcast(
     }
 
     suspend fun loadRssXml() {
-        val file = File(AppSettings.getStorageDirectory(), xmlFileName())
-        updateChannelFromRSS(file.readText())
+        val xmlString = fileStorageRepository?.readFileString(
+            podcastIdentifier(),
+            xmlFileName()
+        ) ?: throw IllegalStateException("file storage repository is null")
+        updateChannelFromRSS(xmlString)
     }
 
     fun saveRssXml() {
         latestRssXml ?: throw IllegalStateException("latestRssXml is null")
+        fileStorageRepository ?: throw IllegalStateException("fileStorageRepository is null")
 
-        val file = File(AppSettings.getStorageDirectory(), xmlFileName())
-
-        file.writeText(latestRssXml.orEmpty())
+        fileStorageRepository.writeFile(
+            podcastIdentifier(),
+            xmlFileName(),
+            latestRssXml.orEmpty().byteInputStream()
+        )
     }
 
     fun xmlFileName(): String {
@@ -74,7 +77,13 @@ class Podcast(
     }
 
     fun isEpisodeDownloaded(index: Int): Boolean {
-        return (getEpisodeFile(index) != null)
+        fileStorageRepository
+            ?: throw IllegalStateException("fileStorageRepository is null")
+
+        val episode = getEpisode(index)
+            ?: throw IllegalArgumentException("no episode with index $index")
+
+        return fileStorageRepository.fileExists(podcastIdentifier(), episode.guid!!)
     }
 
     fun episodeCount(): Int {
@@ -107,7 +116,7 @@ class Podcast(
         return rssChannel?.description
     }
 
-    fun downloadEpisode(index: Int, progress: MutableFloatState, context: Context) {
+    fun downloadEpisode(index: Int, context: Context): Flow<Int> {
         rssChannel
             ?: throw IllegalStateException("rssChannel cannot be null (run updateRssChannel first)")
 
@@ -117,22 +126,20 @@ class Podcast(
         val audioUrl = URL(episode.audio
             ?: throw IllegalStateException("Audio url at index specified is null"))
 
-        val fileName = getEpisodeFileName(episode)
+        val fileName = episode.guid
+            ?: throw IllegalStateException("episode has no GUID")
 
         Log.d("Podcast", "Attempting to download episode from url: $audioUrl")
 
-        downloadToFile(audioUrl, fileName, context, progress)
+        val flow = downloadToFile(audioUrl, fileName)
 
-        showMessage("Successfully downloaded ${episode.title}", context)
+        return flow
     }
 
     fun removeAllFiles() {
-        for (file in AppSettings.getStorageDirectory()?.listFiles().orEmpty()) {
-            if (file.name.contains(podcastIdentifier())) {
-                Log.d("Podcast", "removing file: $file.name")
-                file.deleteRecursively()
-            }
-        }
+        fileStorageRepository
+            ?: throw IllegalStateException("fileStorageRepository is null")
+        fileStorageRepository.removeFilesWithOwnerTag(podcastIdentifier())
     }
 
     private fun getEpisodeFileName(episode: RssItem): String {
@@ -144,9 +151,10 @@ class Podcast(
     private fun downloadToFile(
         url: URL,
         fileName: String,
-        context: Context,
-        progress: MutableFloatState = mutableFloatStateOf(0f),
-    ): String {
+    ): Flow<Int> {
+        fileStorageRepository
+            ?: throw IllegalStateException("fileStorageRepository is null")
+
         val request = Request
             .Builder()
             .get()
@@ -176,40 +184,17 @@ class Podcast(
         val fileExtension = fileExtensionFromContentType(contentType)
         val fileNameWithExtension = "$fileName$fileExtension"
 
-        if (AppSettings.getStorageDirectory() == null) {
-            showMessage("Must pick storage directory before saving", context)
-            throw IllegalStateException("Storage directory not picked yet")
-        }
-
-        val file = File(AppSettings.getStorageDirectory(), fileNameWithExtension)
-
-        Log.d("Podcast","writing to file: ${file.absolutePath}")
-
-        val fileOutput = file.outputStream()
-
-        val responseStream = response.body.byteStream()
-        val contentLength = getContentLength(response)
-        val buffer = ByteArray(8 * 1024)
-        var totalBytesRead = 0
-
-        while (true) {
-            val bytesRead = responseStream.read(buffer, 0, 8 * 1024)
-            totalBytesRead += bytesRead
-
-            if (contentLength != null) {
-                progress.floatValue = totalBytesRead.toFloat() / contentLength.toFloat() * 100
+        val flow = fileStorageRepository.writeFileWithProgress(
+            podcastIdentifier(),
+            fileNameWithExtension,
+            response.body.byteStream(),
+            onComplete = {
+                response.close()
+                response.body.byteStream().close()
             }
+        )
 
-            if (bytesRead == -1) {
-                break
-            }
-
-            fileOutput.write(buffer, 0, bytesRead)
-        }
-        response.close()
-        fileOutput.close()
-
-        return fileNameWithExtension
+        return flow
     }
 
     private fun getContentLength(response: Response): Int? {
@@ -230,17 +215,13 @@ class Podcast(
     fun getEpisodeFile(index: Int): File? {
         rssChannel
             ?: throw IllegalStateException("rssChannel cannot be null (run updateRssChannel first)")
+        fileStorageRepository
+            ?: throw IllegalStateException("fileStorageRepository is null")
 
         val episode = rssChannel?.items[index]
             ?: throw IllegalArgumentException("no episode with index $index exists")
 
-        for (file in AppSettings.getStorageDirectory()?.listFiles().orEmpty()) {
-            if (file.nameWithoutExtension == getEpisodeFileName(episode)) {
-                return file
-            }
-        }
-
-        return null
+        return fileStorageRepository.getFileIfExists(podcastIdentifier(), episode.guid!!)
     }
 
     private fun fileExtensionFromContentType(contentType: String): String {

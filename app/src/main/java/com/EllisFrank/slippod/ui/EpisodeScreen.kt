@@ -58,7 +58,7 @@ fun Episode(podcastUrl: String, episodeIndex: Int, mediaController: MediaControl
                 CoroutineScope(Dispatchers.IO).launch {
                     try {
                         isDownloading.value = true
-                        podcast.downloadEpisode(episodeIndex, downloadProgress, context)
+                        podcast.downloadEpisode(episodeIndex, context)
                         isDownloading.value = false
                     } catch (e: Exception) {
                         Log.e(

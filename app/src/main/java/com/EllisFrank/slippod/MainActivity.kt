@@ -1,12 +1,18 @@
 package com.EllisFrank.slippod
 
+import android.app.Application
 import android.content.ComponentName
 import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.datastore.core.DataStore
+import androidx.datastore.dataStore
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.media3.session.MediaController
+import androidx.media3.session.MediaSessionService
 import androidx.media3.session.SessionToken
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -14,7 +20,11 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.room3.Room
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import com.EllisFrank.slippod.data.AppDatabase
-import com.EllisFrank.slippod.data.AppSettings
+import com.EllisFrank.slippod.data.AppSettingsRepository
+import com.EllisFrank.slippod.data.AppSettingsViewModel
+import com.EllisFrank.slippod.data.FileStorageDataSource
+import com.EllisFrank.slippod.data.FileStorageRepository
+import com.EllisFrank.slippod.data.FileStorageViewModel
 import com.EllisFrank.slippod.data.PodcastManager
 import com.EllisFrank.slippod.player.SleepTimer
 import com.EllisFrank.slippod.player.AudioPlayerService
@@ -54,14 +64,28 @@ import com.EllisFrank.slippod.ui.Subscriptions
 import com.EllisFrank.slippod.ui.SubscriptionsScreen
 import com.EllisFrank.slippod.ui.theme.SlipPodTheme
 import com.google.common.util.concurrent.MoreExecutors
+import dagger.hilt.android.AndroidEntryPoint
+import dagger.hilt.android.HiltAndroidApp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.runBlocking
 
 
 const val CHANNEL_ID = "channel_id"
 const val CHANNEL_NAME = "channel_name"
 
+@HiltAndroidApp
+class SlipPod: Application() {
+
+}
+
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     private var mediaController: MediaController? = null
+
+//    private val appSettingsViewModel: AppSettingsViewModel by viewModels()
+    private val fileStorageViewModel: FileStorageViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -75,7 +99,6 @@ class MainActivity : ComponentActivity() {
 
         // App settings and the podcast manager needs to be fully initialized before the UI can be used
         runBlocking {
-            AppSettings.initializeSettings(db.settingsDao(), context)
             PodcastManager.initializePodcastManager(db.podcastsDao())
         }
 
@@ -104,12 +127,12 @@ class MainActivity : ComponentActivity() {
                             MoveStorage(backStack, key.newDir)
                         }
                         entry<MovingStorageScreen> { key ->
-                            MovingStorage(backStack, key.filesCopied, key.totalFiles)
+                            MovingStorage(backStack, key.filesCopiedFlow, key.totalFiles)
                         }
                         entry<StorageScreen> { Storage(backStack) }
-                        entry<ClearStorageScreen> { ClearStorage(backStack, context) }
+                        entry<ClearStorageScreen> { ClearStorage(backStack, fileStorageViewModel) }
                         entry<ClearStorageLoadingScreen> { key ->
-                            ClearStorageLoading(backStack, key.filesDeleted, key.totalFiles)
+                            ClearStorageLoading(backStack, key.filesDeletedFlow, key.totalFiles)
                         }
                         entry<SearchForPodcastScreen> { SearchForPodcast(backStack, context) }
                         entry<ReallyUnsubscribeScreen> { key ->
@@ -146,7 +169,7 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         runBlocking {
             PodcastManager.saveToDatabase()
-            AppSettings.saveToDatabase()
+            fileStorageViewModel.onStop()
         }
 
         super.onStop()
