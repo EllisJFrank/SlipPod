@@ -48,7 +48,7 @@ import kotlinx.coroutines.runBlocking
 
 @Serializable
 data class AppSettings(
-    var storageDirectory: String?
+    val storageDirectory: String?
 ) {
     companion object {
         val default = AppSettings(
@@ -95,6 +95,7 @@ class AppSettingsRepository @Inject constructor(@ApplicationContext val context:
     fun appSettingsFlow(): Flow<AppSettings> =
         context.settingsDataStore.data
 
+    // TODO: convert to state flow
     fun getStorageDirectory(): String? {
         // Yes it blocks the thread, but everytime this function is called,
         // storageDirectory is needed immediately

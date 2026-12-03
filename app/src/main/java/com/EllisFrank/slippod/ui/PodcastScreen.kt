@@ -1,22 +1,30 @@
-@file:UseContextualSerialization(Podcast::class)
+@file:UseContextualSerialization(PodcastRepository::class)
 
 package com.EllisFrank.slippod.ui
 
 import android.content.Context
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
-import com.EllisFrank.slippod.data.Podcast
-import com.EllisFrank.slippod.data.PodcastManager
+import com.EllisFrank.slippod.data.PodcastRepository
+import com.EllisFrank.slippod.data.PodcastViewModel
+import com.EllisFrank.slippod.data.PodcastsRepository
+import com.EllisFrank.slippod.data.PodcastsViewModel
 import com.EllisFrank.slippod.ui.commonui.EscapableListRow
 import com.EllisFrank.slippod.ui.commonui.ListButton
 import com.EllisFrank.slippod.ui.commonui.ListScreen
 import com.EllisFrank.slippod.ui.commonui.ListTextScrollable
+import com.prof18.rssparser.model.RssItem
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -28,38 +36,37 @@ data class PodcastScreen(var podcastUrl: String): NavKey {
 }
 
 @Composable
-fun Podcast(podcastUrl: String, backStack: NavBackStack<NavKey>, context: Context) {
-    val podcast = PodcastManager.getPodcast(podcastUrl) ?: return
+fun Podcast(
+    podcastUrl: String,
+    backStack: NavBackStack<NavKey>,
+    podcastsViewModel: PodcastsViewModel = viewModel()
+) {
+    val podcastsState by podcastsViewModel.podcastsState.collectAsStateWithLifecycle()
+    val podcastViewModel = remember { podcastsState.subscribedPodcasts[podcastUrl] } ?: return
+    val podcastState by podcastViewModel.podcastState.collectAsStateWithLifecycle()
 
-    ListScreen(podcast.getTitle().orEmpty()) {
+    ListScreen(podcastState?.rssChannel?.title.orEmpty()) {
         ListButton("Description") {
-            backStack.add(DescriptionScreen(podcast))
+            backStack.add(DescriptionScreen(podcastState?.url.orEmpty()))
         }
 
         ListButton("Unsubscribe") {
-            backStack.add(ReallyUnsubscribeScreen(podcast.url))
+            backStack.add(ReallyUnsubscribeScreen(podcastState?.url.orEmpty()))
         }
 
         ListButton("Refresh") {
-            CoroutineScope(Dispatchers.IO).launch {
-                podcast.updateRssChannel()
-            }
+            podcastViewModel.refresh()
         }
 
         EscapableListRow() { focusRequester ->
             LazyColumn(
                 modifier = Modifier.focusRequester(focusRequester)
             ) {
+                items(podcastState?.rssChannel?.items.orEmpty().size) { index ->
+                    val episode = podcastState?.rssChannel?.items[index]
 
-                items(podcast.episodeCount()) { index ->
-                    val episode = podcast.getEpisode(index)
-                        ?: throw IllegalStateException("episode with index: $index doesn't exist")
-
-                    val title = episode.title
-                        ?: throw IllegalStateException("podcast title is empty")
-
-                    ListButton(title) {
-                        backStack.add(EpisodeScreen(podcast.url, index))
+                    ListButton(episode?.title.orEmpty()) {
+                        backStack.add(EpisodeScreen(podcastState?.url.orEmpty(), index))
                     }
                 }
             }
@@ -71,7 +78,12 @@ fun Podcast(podcastUrl: String, backStack: NavBackStack<NavKey>, context: Contex
 data class ReallyUnsubscribeScreen(var podcastUrl: String): NavKey
 
 @Composable
-fun ReallyUnsubscribe(podcastUrl: String, backStack: NavBackStack<NavKey>, context: Context) {
+fun ReallyUnsubscribe(
+    podcastUrl: String,
+    backStack: NavBackStack<NavKey>,
+    context: Context,
+    podcastsViewModel: PodcastsViewModel = viewModel()
+) {
     ListScreen("Really unsubscribe?") {
         ListButton("No") {
             backStack.removeAt(backStack.lastIndex)
@@ -79,24 +91,28 @@ fun ReallyUnsubscribe(podcastUrl: String, backStack: NavBackStack<NavKey>, conte
         ListButton("Yes") {
             backStack.removeAt(backStack.lastIndex)
             backStack.removeAt(backStack.lastIndex)
-            try {
-                PodcastManager.unsubscribe(podcastUrl, context)
-            } catch (e: Exception) {
-                showMessage("Could not unsubscribe", context)
-                throw Exception("Could not unsubscribe from podcast with url $podcastUrl", e)
-            }
+            podcastsViewModel.unsubscribe(podcastUrl)
+            showMessage("Unsubscribed", context)
         }
     }
 }
 
 @Serializable
-data class DescriptionScreen(var podcast: Podcast): NavKey
+data class DescriptionScreen(var podcastUrl: String): NavKey
 
 @Composable
-fun Description(podcast: Podcast) {
-    ListScreen(podcast.getTitle().orEmpty()) {
-        val description = podcast
-            .getDescription()
+fun Description(
+    url: String,
+    podcastsViewModel: PodcastsViewModel = viewModel()
+) {
+    val podcastsState by podcastsViewModel.podcastsState.collectAsStateWithLifecycle()
+    val podcastViewModel = podcastsState.subscribedPodcasts[url] ?: return
+    val podcastState by podcastViewModel.podcastState.collectAsStateWithLifecycle()
+
+    ListScreen(podcastState?.rssChannel?.title.orEmpty()) {
+        val description = podcastState
+            ?.rssChannel
+            ?.description
             .orEmpty()
             // TODO: actually parse the HTML
             .replace("<p>", "")

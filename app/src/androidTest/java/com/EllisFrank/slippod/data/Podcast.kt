@@ -1,13 +1,8 @@
 package com.EllisFrank.slippod.data
 
-import android.app.Activity
-import android.app.ActivityManager
-import android.os.Looper
-import android.util.Log
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.EllisFrank.slippod.MainActivity
 import kotlinx.coroutines.runBlocking
 
 import org.junit.Test
@@ -44,13 +39,13 @@ class PodcastTest {
         runBlocking { podcast.downloadEpisode(0, progress = mutableFloatStateOf(0f), context) }
     }
 
-    fun getPodcast(): Podcast {
+    fun getPodcast(): PodcastRepository {
         val appContext = InstrumentationRegistry.getInstrumentation().targetContext
-        val podcast = Podcast("https://rss.buzzsprout.com/813801.rss")
+        val podcast = PodcastRepository("https://rss.buzzsprout.com/813801.rss")
         return podcast
     }
 
-    fun getUpdatedPodcast(): Podcast {
+    fun getUpdatedPodcast(): PodcastRepository {
         val podcast = getPodcast()
         runBlocking { podcast.updateRssChannel() }
         return podcast

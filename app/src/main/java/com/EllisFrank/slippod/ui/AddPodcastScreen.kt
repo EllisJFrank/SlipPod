@@ -2,7 +2,6 @@ package com.EllisFrank.slippod.ui
 
 import android.content.Context
 import android.util.Log
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -16,13 +15,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
-import com.EllisFrank.slippod.data.PodcastManager
+import com.EllisFrank.slippod.data.PodcastsViewModel
 import com.EllisFrank.slippod.ui.commonui.ListButton
 import com.EllisFrank.slippod.ui.commonui.ListRow
 import com.EllisFrank.slippod.ui.commonui.ListScreen
-import com.EllisFrank.slippod.ui.commonui.ListText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -31,22 +30,22 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
 import okio.IOException
-import org.json.JSONException
 import org.json.JSONObject
-import java.io.Serial
-import java.util.IllegalFormatException
 
 @Serializable
 data object AddPodcastScreen : NavKey
 
 @Composable
-fun AddPodcast(backStack: NavBackStack<NavKey>, context: Context) {
+fun AddPodcast(
+    backStack: NavBackStack<NavKey>,
+    podcastsViewModel: PodcastsViewModel = viewModel(),
+) {
     ListScreen("Add Podcast") {
         ListButton("Search Online") {
             backStack.add(SearchForPodcastScreen)
         }
         ListButton("Add Via RSS URL") {
-            PodcastManager.subscribe("https://rss.buzzsprout.com/813801.rss", context)
+            podcastsViewModel.subscribe("https://rss.buzzsprout.com/813801.rss")
         }
     }
 }
@@ -55,7 +54,11 @@ fun AddPodcast(backStack: NavBackStack<NavKey>, context: Context) {
 data object SearchForPodcastScreen: NavKey
 
 @Composable
-fun SearchForPodcast(backStack: NavBackStack<NavKey>, context: Context) {
+fun SearchForPodcast(
+    backStack: NavBackStack<NavKey>,
+    context: Context,
+    podcastsViewModel: PodcastsViewModel = viewModel(),
+) {
     ListScreen("Search For Podcast") {
         val searchResults = remember {
             mutableStateListOf<ApplePodcastResult>()
@@ -94,7 +97,7 @@ fun SearchForPodcast(backStack: NavBackStack<NavKey>, context: Context) {
         LazyColumn() {
             items(searchResults) { result ->
                 ListButton(result.name) {
-                    PodcastManager.subscribe(result.url, context)
+                    podcastsViewModel.subscribe(result.url)
                 }
             }
         }

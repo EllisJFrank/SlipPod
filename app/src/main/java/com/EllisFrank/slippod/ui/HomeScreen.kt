@@ -14,7 +14,7 @@ import kotlinx.serialization.Serializable
 data object HomeScreen : NavKey
 
 @Composable
-fun Home(backStack: NavBackStack<NavKey>, modifier: Modifier = Modifier)  {
+fun Home(backStack: NavBackStack<NavKey>)  {
     ListScreen("SlipPod") {
         ListButton("Subscriptions") { backStack.add(SubscriptionsScreen) }
         ListButton("Add Podcast") { backStack.add(AddPodcastScreen) }

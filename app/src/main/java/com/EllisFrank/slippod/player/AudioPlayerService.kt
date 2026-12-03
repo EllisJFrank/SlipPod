@@ -18,7 +18,6 @@ import androidx.room3.Entity
 import androidx.room3.Insert
 import androidx.room3.PrimaryKey
 import androidx.room3.Query
-import com.EllisFrank.slippod.data.PodcastRow
 
 const val SERVICE_ID = 329
 class AudioPlayerService: MediaSessionService() {

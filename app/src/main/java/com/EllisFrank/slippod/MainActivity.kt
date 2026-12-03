@@ -8,24 +8,12 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.datastore.core.DataStore
-import androidx.datastore.dataStore
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.media3.session.MediaController
-import androidx.media3.session.MediaSessionService
 import androidx.media3.session.SessionToken
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
-import androidx.room3.Room
-import androidx.sqlite.driver.AndroidSQLiteDriver
-import com.EllisFrank.slippod.data.AppDatabase
-import com.EllisFrank.slippod.data.AppSettingsRepository
-import com.EllisFrank.slippod.data.AppSettingsViewModel
-import com.EllisFrank.slippod.data.FileStorageDataSource
-import com.EllisFrank.slippod.data.FileStorageRepository
 import com.EllisFrank.slippod.data.FileStorageViewModel
-import com.EllisFrank.slippod.data.PodcastManager
 import com.EllisFrank.slippod.player.SleepTimer
 import com.EllisFrank.slippod.player.AudioPlayerService
 import com.EllisFrank.slippod.ui.AddPodcast
@@ -66,9 +54,6 @@ import com.EllisFrank.slippod.ui.theme.SlipPodTheme
 import com.google.common.util.concurrent.MoreExecutors
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.HiltAndroidApp
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.runBlocking
 
 
@@ -92,17 +77,6 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val context: Context = this
 
-        val db =
-            Room.databaseBuilder<AppDatabase>(context, "appDatabase")
-                .setDriver(AndroidSQLiteDriver())
-                .build()
-
-        // App settings and the podcast manager needs to be fully initialized before the UI can be used
-        runBlocking {
-            PodcastManager.initializePodcastManager(db.podcastsDao())
-        }
-
-
         setContent {
             SlipPodTheme {
                 val backStack = rememberNavBackStack(HomeScreen)
@@ -113,9 +87,9 @@ class MainActivity : ComponentActivity() {
                     entryProvider = entryProvider {
                         entry<HomeScreen> { Home(backStack) }
                         entry<SubscriptionsScreen> { Subscriptions(backStack) }
-                        entry<AddPodcastScreen> { AddPodcast(backStack, context) }
+                        entry<AddPodcastScreen> { AddPodcast(backStack) }
                         entry<PodcastScreen> { key ->
-                            Podcast(key.podcastUrl, backStack, context)
+                            Podcast(key.podcastUrl, backStack)
                         }
                         entry<EpisodeScreen> { key ->
                             Episode(key.podcastUrl, key.episodeIndex, mediaController, context)
@@ -127,19 +101,19 @@ class MainActivity : ComponentActivity() {
                             MoveStorage(backStack, key.newDir)
                         }
                         entry<MovingStorageScreen> { key ->
-                            MovingStorage(backStack, key.filesCopiedFlow, key.totalFiles)
+                            MovingStorage(backStack, key.filesCopiedFlow)
                         }
                         entry<StorageScreen> { Storage(backStack) }
                         entry<ClearStorageScreen> { ClearStorage(backStack, fileStorageViewModel) }
                         entry<ClearStorageLoadingScreen> { key ->
-                            ClearStorageLoading(backStack, key.filesDeletedFlow, key.totalFiles)
+                            ClearStorageLoading(backStack, key.deleteAllFilesProgress)
                         }
                         entry<SearchForPodcastScreen> { SearchForPodcast(backStack, context) }
                         entry<ReallyUnsubscribeScreen> { key ->
                             ReallyUnsubscribe(key.podcastUrl, backStack, context)
                         }
                         entry<DescriptionScreen> { key ->
-                            Description(key.podcast)
+                            Description(key.podcastUrl)
                         }
                         entry<SleepTimerScreen> { SleepTimer(context) }
                     }
@@ -164,14 +138,5 @@ class MainActivity : ComponentActivity() {
             },
             MoreExecutors.directExecutor(),
         )
-    }
-
-    override fun onStop() {
-        runBlocking {
-            PodcastManager.saveToDatabase()
-            fileStorageViewModel.onStop()
-        }
-
-        super.onStop()
     }
 }

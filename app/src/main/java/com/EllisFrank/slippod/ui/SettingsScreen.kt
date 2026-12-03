@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.sp
@@ -23,7 +24,9 @@ import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import com.EllisFrank.slippod.data.AppSettings
 import com.EllisFrank.slippod.data.AppSettingsViewModel
+import com.EllisFrank.slippod.data.DeleteAllFilesProgress
 import com.EllisFrank.slippod.data.FileStorageViewModel
+import com.EllisFrank.slippod.data.MoveStorageProgress
 import com.EllisFrank.slippod.player.SleepTimer
 import com.EllisFrank.slippod.ui.commonui.ListButton
 import com.EllisFrank.slippod.ui.commonui.ListRow
@@ -31,6 +34,7 @@ import com.EllisFrank.slippod.ui.commonui.ListScreen
 import com.EllisFrank.slippod.ui.commonui.ListText
 import com.EllisFrank.slippod.ui.commonui.ListTextField
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.serialization.Serializable
 import java.io.File
@@ -128,12 +132,10 @@ fun MoveStorage(
             val oldDir = appSettingsViewModel.appSettings.value.storageDirectory
                 ?: throw IllegalStateException("appSettings.StorageDirectory is null")
 
-
-            val totalFiles = fileStorageViewModel.getTotalFiles()
             val flow = fileStorageViewModel.moveStorage(oldDir, newDir)
             appSettingsViewModel.setStorageDirectory(newDir)
 
-            backStack.add(MovingStorageScreen(flow, totalFiles))
+            backStack.add(MovingStorageScreen(flow))
         }
         ListButton("No") {
             fileStorageViewModel.deleteAllFiles()
@@ -144,15 +146,15 @@ fun MoveStorage(
 }
 
 @Serializable
-data class MovingStorageScreen(val filesCopiedFlow: Flow<Int>, val totalFiles: Int): NavKey
+data class MovingStorageScreen(val filesCopiedFlow: StateFlow<MoveStorageProgress>): NavKey
 
 @Composable
-fun MovingStorage(backStack: NavBackStack<NavKey>, filesCopiedFlow: Flow<Int>, totalFiles: Int) {
+fun MovingStorage(backStack: NavBackStack<NavKey>, moveStorageProgressState: StateFlow<MoveStorageProgress>) {
     ListScreen("Copying Files to New Directory") {
-        val filesCopied = filesCopiedFlow.collectAsStateWithLifecycle(0)
+        val moveStorageProgress by moveStorageProgressState.collectAsStateWithLifecycle()
 
-        ListText("Copied ${filesCopied.value} out of ${totalFiles} files to new directory")
-        if ( filesCopied.value >= totalFiles ) {
+        ListText("Copied ${moveStorageProgress.filesMoved} out of ${moveStorageProgress.totalFiles} files to new directory")
+        if ( moveStorageProgress.filesMoved >= moveStorageProgress.totalFiles ) {
             ListButton("Ok") {
                 backStack.removeAt(backStack.lastIndex)
                 backStack.removeAt(backStack.lastIndex)
@@ -173,10 +175,9 @@ fun ClearStorage(
     ListScreen("Clear Storage") {
         ListText("Are you sure you want to clear all storage?")
         ListButton("Yes") {
-            val totalFiles = fileStorageViewModel.getTotalFiles()
-            val filesDeletedFlow = fileStorageViewModel.deleteAllFilesWithProgress()
+            val deleteAllFilesProgress = fileStorageViewModel.deleteAllFiles()
 
-            backStack.add(ClearStorageLoadingScreen(filesDeletedFlow, totalFiles))
+            backStack.add(ClearStorageLoadingScreen(deleteAllFilesProgress))
         }
         ListButton("No") { backStack.removeAt(backStack.lastIndex) }
     }
@@ -184,21 +185,19 @@ fun ClearStorage(
 
 @Serializable
 data class ClearStorageLoadingScreen(
-    val filesDeletedFlow: Flow<Int>,
-    val totalFiles: Int
+    val deleteAllFilesProgress: StateFlow<DeleteAllFilesProgress>,
 ): NavKey
 
 @Composable
 fun ClearStorageLoading(
     backStack: NavBackStack<NavKey>,
-    filesDeletedFlow: Flow<Int>,
-    totalFiles: Int
+    deleteAllFilesProgress: StateFlow<DeleteAllFilesProgress>,
 ) {
     ListScreen("Clear Storage") {
-        val filesDeleted = filesDeletedFlow.collectAsStateWithLifecycle(0)
+        val progress by deleteAllFilesProgress.collectAsStateWithLifecycle()
         ListText("Clearing Storage")
-        ListText("Cleared ${filesDeleted.value} out of $totalFiles files")
-        if (filesDeleted.value >= totalFiles) {
+        ListText("Cleared ${progress.filesDeleted} out of ${progress.totalFiles} files")
+        if (progress.filesDeleted >= progress.totalFiles) {
             ListButton("Ok") {
                 backStack.removeAt(backStack.lastIndex)
                 backStack.removeAt(backStack.lastIndex)

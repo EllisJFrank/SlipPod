@@ -1,211 +1,177 @@
 package com.EllisFrank.slippod.data
 
 import android.util.Log
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.Serializable
 import java.io.File
 import java.io.InputStream
 import java.nio.charset.Charset
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.collections.orEmpty
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.io.deleteRecursively
 import kotlin.io.path.ExperimentalPathApi
 import kotlin.io.path.copyToRecursively
 
+// TODO: Data source and repository should be more separated
+
 class FileStorageDataSource @Inject constructor(
     val appSettingsRepository: AppSettingsRepository,
 ) {
-    val jobs: MutableList<Job> = mutableListOf()
-
-    private fun cleanupJobs() {
-        for (job in jobs) {
-            if (!job.isActive) {
-                jobs.remove(job)
-            }
-        }
-    }
-
-    private fun addJob(job: Job) {
-        cleanupJobs()
-        jobs.add(job)
-    }
-
-    // Saves the file when the returned flow is executed
-    // The flow emits the amount of bytes read from the stream
-    // Useful when you want to display file saving progress in the ui
-    // TODO, change the SharedFlow to be created by stateIn
-    fun writeFileWithProgress(
-        ownerTag: String,
-        fileName: String,
+    val downloadBufferSize = 16 * 1024
+    suspend fun writeFile(
+        ownedFile: OwnedFile,
         inputStream: InputStream,
+        onBufferWrite: suspend (bytesRead: Int) -> Unit = {},
         onComplete: () -> Unit = {},
-    ): StateFlow<Int> {
-        val progress = MutableStateFlow<Int>(0)
-        var totalBytesRead = 0
-
+    ) = coroutineScope {
+        val tempFile = getTempFile(ownedFile)
+        val fileOutput = tempFile.outputStream()
+        val buffer = ByteArray(downloadBufferSize)
         try {
-            writeFile(
-                ownerTag,
-                fileName,
-                inputStream,
-                onBufferWrite = { bytesRead ->
-                    totalBytesRead += bytesRead
-                    progress.tryEmit(totalBytesRead)
-                },
-                onComplete
-            )
-        } catch (e: Exception) {
-            Log.e("FileStorage","could not save file: ${e.message}")
-        }
+            while (true) {
+                val bytesRead = inputStream.read(buffer, 0, downloadBufferSize)
 
-        return progress
-    }
-
-
-    fun writeFile(
-        ownerTag: String,
-        fileName: String,
-        inputStream: InputStream,
-        onBufferWrite: (bytesRead: Int) -> Unit = {},
-        onComplete: () -> Unit = {},
-    ) {
-        val job = CoroutineScope(Dispatchers.IO).launch {
-            val file = getFile(ownerTag, fileName)
-            val fileOutput = file.outputStream()
-            val buffer = ByteArray(8 * 1024)
-            try {
-                while (true) {
-                    val bytesRead = inputStream.read(buffer, 0, 8 * 1024)
-
-                    if (bytesRead == -1) {
-                        break
-                    }
-
-                    fileOutput.write(buffer, 0, bytesRead)
-
-                    onBufferWrite(bytesRead)
-
-                    ensureActive()
+                if (bytesRead == -1) {
+                    break
                 }
-            } catch(e: Exception) {
-                try {
-                    file.delete()
-                } catch (e: Exception) {
-                    Log.e("FileStorage", "could not delete file: ${e.message}")
-                }
-                Log.e("FileStorage", "could not save file: ${e.message}")
+
+                fileOutput.write(buffer, 0, bytesRead)
+
+                onBufferWrite(bytesRead)
+                ensureActive()
             }
-
-            onComplete()
+        } catch(e: Exception) {
+            try {
+                tempFile.delete()
+            } catch (e: Exception) {
+                Log.e("FileStorageDataSource", "could not delete file: ${e.message}")
+            }
+            Log.e("FileStorageDataSource", "could not save file: ${e.message}")
         }
 
-        addJob(job)
+        val file = getFile(ownedFile)
+        tempFile.renameTo(file)
+        Log.d("FileStorage", "wrote file to ${file.absolutePath}")
+
+        onComplete()
     }
 
     fun getTotalFiles(): Int {
         return getStorageDirectory().walkTopDown().toList().size
     }
 
-    fun readFileString(ownerTag: String, fileName: String, charset: Charset = Charsets.UTF_8): String? {
-        val file = getFileIfExists(ownerTag, fileName)
+    fun readFileString(ownedFile: OwnedFile, charset: Charset = Charsets.UTF_8): String? {
+        val file = getFileIfExists(ownedFile)
         return file?.readText(charset)
     }
 
-     fun getFileIfExists(ownerTag: String, fileName: String): File? {
+     fun getFileIfExists(ownedFile: OwnedFile): File? {
         for (file in getStorageDirectory().listFiles().orEmpty()) {
-            if (file.name == getFileName(ownerTag, fileName)) {
+            if (file.name == ownedFile.ownedName()) {
                 return file
             }
         }
 
+         getStorageDirectory().listFiles().orEmpty()
+
         return null
     }
 
-    private fun getFile(ownerTag: String, fileName: String): File {
-        val storageDirectory = getStorageDirectory()
-        return File(storageDirectory, getFileName(ownerTag, fileName))
+    fun fileExists(ownerTag: String, predicate: (fileName: String) -> Boolean): Boolean {
+        return listFileNames(ownerTag).any(predicate)
     }
 
-    private fun getFileName(ownerTag: String, fileName: String): String {
-        if (ownerTag == "") {
-            throw IllegalArgumentException("must specify an owner tag")
-        }
+    fun fileExists(ownedFile: OwnedFile): Boolean {
+        val file = getFile(ownedFile)
+        Log.d("FileStorageDataSource", "checking whether file exists: ${file.absolutePath}")
+        return getFile(ownedFile).exists()
+    }
 
-        return ownerTag+fileName
+    fun listFileNames(ownerTag: String): List<String> {
+        val files = listFiles(ownerTag)
+        val fileNames = mutableListOf<String>()
+        for (file in files) {
+            fileNames.add(file.name)
+        }
+        return fileNames
+    }
+
+    fun listFiles(ownerTag: String): List<File> {
+        return getStorageDirectory().listFiles().orEmpty().filter { file ->
+            file.name.contains(ownerTag)
+        }
+    }
+
+    private fun getFile(ownedFile: OwnedFile): File {
+        val storageDirectory = getStorageDirectory()
+        return File(storageDirectory, ownedFile.ownedName())
+    }
+
+    private fun getTempFile(ownedFile: OwnedFile): File {
+        return File(getStorageDirectory(), ownedFile.ownedName()+".tmp")
     }
 
     private fun getStorageDirectory(): File {
 //        var storageDirectory = appSettingsViewModel.appSettings.value.storageDirectory
 //            ?: throw IllegalStateException("storageDirectory is null")
-        var storageDirectory = appSettingsRepository.getStorageDirectory()
+        val storageDirectory = appSettingsRepository.getStorageDirectory()
+            ?: throw IllegalStateException("storageDirectory is null")
 
         return File(storageDirectory)
     }
 
-    // TODO: make this function not garbage
     @OptIn(ExperimentalPathApi::class)
-    fun moveStorage(
+    suspend fun moveStorage(
         oldDir: File,
         newDir: File,
         onFileCopy: () -> Unit = {}
-    ) {
-        val job = CoroutineScope(Dispatchers.IO).launch {
-            val newDirPath = newDir.toPath()
-            for (file in newDir.listFiles().orEmpty()) {
-                file.deleteRecursively()
-            }
-
-            val oldDirPath = oldDir.toPath()
-
-            oldDirPath.copyToRecursively(
-                target = newDirPath,
-                followLinks = true,
-                copyAction = { source, target ->
-                    val result = source.copyToIgnoringExistingDirectory(target, followLinks = true)
-                    onFileCopy()
-                    result
-                }
-            )
-
-            for (file in oldDir.listFiles().orEmpty()) {
-                file.deleteRecursively()
-            }
+    ) = coroutineScope {
+        val newDirPath = newDir.toPath()
+        for (file in newDir.listFiles().orEmpty()) {
+            file.deleteRecursively()
         }
 
-        addJob(job)
+        val oldDirPath = oldDir.toPath()
+
+        oldDirPath.copyToRecursively(
+            target = newDirPath,
+            followLinks = true,
+            copyAction = { source, target ->
+                val result = source.copyToIgnoringExistingDirectory(target, followLinks = true)
+                onFileCopy()
+                result
+            }
+        )
+
+        for (file in oldDir.listFiles().orEmpty()) {
+            file.deleteRecursively()
+        }
     }
 
-    fun deleteAllFiles(onFileDeleted: () -> Unit = {}) {
+    suspend fun deleteAllFiles(onFileDeleted: () -> Unit = {}) = coroutineScope {
         val storageDirectory = appSettingsRepository.getStorageDirectory()
             ?: throw IllegalStateException("storageDirectory is null")
 
-        val job = CoroutineScope(Dispatchers.IO).launch {
-            for (file in File(storageDirectory).walkBottomUp()) {
-                file.delete()
-                onFileDeleted()
-            }
+        for (file in File(storageDirectory).walkBottomUp()) {
+            file.delete()
+            onFileDeleted()
         }
-
-        addJob(job)
     }
 
-    fun removeFilesWithOwnerTag(ownerTag: String) {
+    suspend fun removeFilesWithOwnerTag(ownerTag: String) = coroutineScope {
         for (file in getStorageDirectory().listFiles().orEmpty()) {
             if (file.name.contains(ownerTag)) {
                 Log.d("FileStorage", "removing file: $file.name")
@@ -213,12 +179,13 @@ class FileStorageDataSource @Inject constructor(
             }
         }
     }
+}
 
-    // ends all jobs, which forces all downloads to stop and delete the file they were writing to
-    fun onStop() {
-        for (job in jobs) {
-            job.cancel()
-        }
+// File ownership is established via an ownerTag, which allows all files from a single owner (such
+// as a podcast's downloaded episodes and rss files) to be all modified at once
+class OwnedFile(val ownerTag: String, val fileName: String) {
+    fun ownedName(): String {
+        return ownerTag+fileName
     }
 }
 
@@ -227,86 +194,149 @@ class FileStorageDataSource @Inject constructor(
 class FileStorageRepository @Inject constructor(
     private val fileStorageDataSource: FileStorageDataSource
 ) {
+    // Honestly not sure if this mutex is needed but better safer than sorry i guess
+    val filesBeingWrittenMutex = Mutex()
+    val filesBeingWritten = mutableListOf<String>()
+    var isStorageMoving = AtomicBoolean(false)
 
-    fun writeFileWithProgress(
-        ownerTag: String,
-        fileName: String,
+    suspend fun writeFile(
+        ownedFile: OwnedFile,
         inputStream: InputStream,
+        onBufferWrite: suspend (bytesRead: Int) -> Unit = {},
         onComplete: () -> Unit = {},
-    ): Flow<Int> = fileStorageDataSource.writeFileWithProgress(ownerTag, fileName, inputStream, onComplete)
+    ) {
+        when (getFileState(ownedFile)) {
+            FileState.WRITING -> throw IllegalArgumentException("trying to write to file that is already being written to")
+            FileState.STORAGE_MOVING -> throw IllegalStateException("trying to write to file while storage is moving")
+            else -> {
+                filesBeingWrittenMutex.withLock { filesBeingWritten.add(ownedFile.ownedName()) }
 
-    fun writeFile(
-        ownerTag: String,
-        fileName: String,
-        inputStream: InputStream,
-        onBufferWrite: (bytesRead: Int) -> Unit = {},
-        onComplete: () -> Unit = {},
-    ) = fileStorageDataSource.writeFile(ownerTag, fileName, inputStream, onBufferWrite, onComplete)
+                fileStorageDataSource.writeFile(ownedFile, inputStream, onBufferWrite, onComplete)
 
-    fun fileExists(ownerTag: String, fileName: String): Boolean {
-        return fileStorageDataSource.getFileIfExists(ownerTag, fileName) != null
+                filesBeingWrittenMutex.withLock { filesBeingWritten.remove(ownedFile.ownedName()) }
+            }
+        }
+    }
+
+    suspend fun getFileState(ownerTag: String, predicate: (fileName: String) -> Boolean): FileState {
+        val isFileBeingWritten = filesBeingWrittenMutex.withLock {
+            filesBeingWritten.any(predicate)
+        }
+
+        val fileState = if (isFileBeingWritten) {
+            FileState.WRITING
+        } else if (isStorageMoving.get()) {
+            FileState.STORAGE_MOVING
+        } else if (fileStorageDataSource.fileExists(ownerTag, predicate)) {
+            FileState.EXISTS
+        } else {
+            FileState.DOES_NOT_EXIST
+        }
+        return fileState
+    }
+
+    suspend fun getFileState(ownedFile: OwnedFile): FileState {
+        Log.d("FileStorageRepository", "Getting file state")
+        val isFileBeingWritten = filesBeingWrittenMutex.withLock {
+            filesBeingWritten.contains(ownedFile.ownedName())
+        }
+
+        val fileState = if (isFileBeingWritten) {
+            FileState.WRITING
+        } else if (isStorageMoving.get()) {
+            FileState.STORAGE_MOVING
+        } else if (fileStorageDataSource.fileExists(ownedFile)) {
+            FileState.EXISTS
+        } else {
+            FileState.DOES_NOT_EXIST
+        }
+        Log.d("FileStorageRepository", "Got file state: $fileState")
+        return fileState
     }
 
     fun getTotalFiles(): Int = fileStorageDataSource.getTotalFiles()
 
-    fun deleteAllFiles(onFileDeleted: () -> Unit = {}) = fileStorageDataSource.deleteAllFiles(onFileDeleted)
+    suspend fun deleteAllFiles(onFileDeleted: () -> Unit = {}) = fileStorageDataSource.deleteAllFiles(onFileDeleted)
 
-    fun deleteAllFilesWithProgress(): StateFlow<Int> {
-        val flow = MutableStateFlow<Int>(0)
-        var filesDeleted = 0
-
-        deleteAllFiles(onFileDeleted = {
-            filesDeleted++
-            flow.tryEmit(filesDeleted)
-        })
-
-        return flow
-    }
-
-    fun readFileString(
-        ownerTag: String,
-        fileName: String,
+    suspend fun readFileString(
+        ownedFile: OwnedFile,
         charset: Charset = Charsets.UTF_8
-    ): String? = fileStorageDataSource.readFileString(ownerTag, fileName, charset)
-
-    fun getFileIfExists(
-        ownerTag: String,
-        fileName: String
-    ): File? = fileStorageDataSource.getFileIfExists(ownerTag, fileName)
-
-    fun removeFilesWithOwnerTag(ownerTag: String) = fileStorageDataSource.removeFilesWithOwnerTag(ownerTag)
-
-    fun moveStorage(
-        oldDir: File,
-        newDir: File
-    ): StateFlow<Int> {
-        var totalFilesCopied = 0
-        val flow = MutableStateFlow<Int>(0)
-
-        fileStorageDataSource.moveStorage(oldDir, newDir, onFileCopy = {
-            totalFilesCopied++
-            flow.tryEmit(totalFilesCopied)
-        })
-
-        return flow
+    ): String? {
+        return when (getFileState(ownedFile)) {
+            FileState.EXISTS -> fileStorageDataSource.readFileString(ownedFile, charset)
+            else -> null
+        }
     }
 
-    fun onStop() = fileStorageDataSource.onStop()
+    suspend fun getFileIfExists(ownerTag: String, predicate: (File) -> Boolean): File? {
+        return fileStorageDataSource.listFiles(ownerTag).filter(predicate).getOrNull(0)
+    }
+
+    suspend fun removeFilesWithOwnerTag(ownerTag: String) =
+        fileStorageDataSource.removeFilesWithOwnerTag(ownerTag)
+
+    suspend fun moveStorage(
+        oldDir: File,
+        newDir: File,
+        onFileCopy: () -> Unit,
+    ) {
+        isStorageMoving.set(true)
+        fileStorageDataSource.moveStorage(oldDir, newDir, onFileCopy)
+        isStorageMoving.set(false)
+    }
+
+    enum class FileState {
+        DOES_NOT_EXIST,
+        STORAGE_MOVING,
+        EXISTS,
+        WRITING,
+    }
 }
 
 @HiltViewModel
 class FileStorageViewModel @Inject constructor(
     private val fileStorageRepository: FileStorageRepository
 ): ViewModel() {
-    fun moveStorage(oldDir: String, newDir: String): Flow<Int> {
-        return fileStorageRepository.moveStorage(File(oldDir), File(newDir))
+    fun moveStorage(oldDir: String, newDir: String): StateFlow<MoveStorageProgress> {
+        val progressFlow = MutableStateFlow(MoveStorageProgress())
+
+        CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
+            val totalFiles = fileStorageRepository.getTotalFiles()
+            var filesMoved = 0
+
+            fileStorageRepository.moveStorage(
+                File(oldDir),
+                File(newDir),
+                onFileCopy = {
+                    filesMoved++
+                    progressFlow.tryEmit(MoveStorageProgress(totalFiles, filesMoved))
+                }
+            )
+        }
+
+        return progressFlow
     }
 
     fun getTotalFiles(): Int = fileStorageRepository.getTotalFiles()
 
-    fun deleteAllFiles() = fileStorageRepository.deleteAllFiles()
+    fun deleteAllFiles(): StateFlow<DeleteAllFilesProgress> {
+        val progressFlow = MutableStateFlow(DeleteAllFilesProgress())
 
-    fun deleteAllFilesWithProgress(): StateFlow<Int> = fileStorageRepository.deleteAllFilesWithProgress()
+        CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
+            val totalFiles = fileStorageRepository.getTotalFiles()
+            var filesDeleted = 0
 
-    fun onStop() = fileStorageRepository.onStop()
+            fileStorageRepository.deleteAllFiles {
+                filesDeleted++
+                progressFlow.tryEmit(DeleteAllFilesProgress(totalFiles, filesDeleted))
+            }
+        }
+
+        return progressFlow
+    }
 }
+
+@Serializable
+data class MoveStorageProgress(val totalFiles: Int = 0, val filesMoved: Int = 0)
+@Serializable
+data class DeleteAllFilesProgress(val totalFiles: Int = 0, val filesDeleted: Int = 0)
