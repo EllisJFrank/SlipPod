@@ -1,0 +1,96 @@
+package com.ellisjfrank.slippod.ui
+
+import android.graphics.BitmapFactory
+import androidx.annotation.OptIn
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.unit.dp
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.session.MediaController
+import androidx.media3.ui.compose.material3.buttons.PlayPauseButton
+import androidx.media3.ui.compose.material3.indicator.PositionAndDurationText
+import androidx.media3.ui.compose.material3.indicator.ProgressSlider
+import androidx.navigation3.runtime.NavKey
+import com.ellisjfrank.slippod.ui.commonui.DPadMediaController
+import com.ellisjfrank.slippod.ui.commonui.ListRow
+import com.ellisjfrank.slippod.ui.commonui.ListScreen
+import kotlinx.serialization.Serializable
+
+@Serializable
+data object NowPlayingScreen: NavKey
+
+@OptIn(UnstableApi::class, ExperimentalMaterial3Api::class)
+@Composable
+fun NowPlaying(mediaController: MediaController?) {
+
+    ListScreen("Now Playing") {
+        DPadMediaController(
+            mediaController
+        ) {
+            mediaController
+                ?: return@DPadMediaController
+
+            // Enters the focus into the media controller
+            val focusManager = LocalFocusManager.current
+            focusManager.moveFocus(FocusDirection.Enter)
+
+            Column {
+                ListRow(
+                    horizontalArrangement = Arrangement.Center,
+                    modifier = Modifier
+                        .padding(
+                            horizontal = 50.dp
+                        )
+                ) {
+                    val artworkBmp = mediaController.mediaMetadata.artworkData
+                        ?: return@ListRow
+                    val bitmap = BitmapFactory.decodeByteArray(
+                        artworkBmp,
+                        0,
+                        artworkBmp.size
+                    )
+                    Image(
+                        bitmap.asImageBitmap(),
+                        contentDescription = "Artwork",
+                    )
+                }
+                ListRow(
+                    horizontalArrangement = Arrangement.Center,
+                    modifier = Modifier
+                        .padding(vertical = 0.dp)
+                ) {
+                    PlayPauseButton(
+                        mediaController,
+                        modifier = Modifier
+                            .padding(0.dp)
+                    )
+                }
+                ListRow(
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    PositionAndDurationText(mediaController)
+                }
+                ListRow(
+                    modifier = Modifier
+                        .padding(
+                            horizontal = 20.dp,
+                        )
+                ) {
+                    ProgressSlider(
+                        mediaController,
+                        modifier = Modifier.height(5.dp)
+                    )
+                }
+            }
+        }
+    }
+}

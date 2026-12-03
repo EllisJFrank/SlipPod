@@ -7,13 +7,13 @@ plugins {
 }
 
 android {
-    namespace = "com.EllisFrank.slippod"
+    namespace = "com.ellisjfrank.slippod"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.EllisFrank.slippod"
+        applicationId = "com.ellisjfrank.slippod"
         minSdk = 26
         targetSdk = 37
         versionCode = 1
