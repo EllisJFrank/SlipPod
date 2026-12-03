@@ -100,7 +100,7 @@ class MainActivity : ComponentActivity() {
                         entry<ClearStorageLoadingScreen> { key ->
                             ClearStorageLoading(backStack, key.deleteAllFilesProgress)
                         }
-                        entry<SearchForPodcastScreen> { SearchForPodcast(backStack, context) }
+                        entry<SearchForPodcastScreen> { SearchForPodcast() }
                         entry<ReallyUnsubscribeScreen> { key ->
                             ReallyUnsubscribe(key.podcastUrl, backStack, context)
                         }

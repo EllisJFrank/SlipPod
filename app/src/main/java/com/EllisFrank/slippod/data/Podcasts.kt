@@ -1,12 +1,16 @@
 package com.EllisFrank.slippod.data
 
+import android.app.Application
 import android.content.Context
 import android.util.Log
+import android.widget.Toast
 import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.Serializer
 import androidx.datastore.dataStore
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.application
 import com.EllisFrank.slippod.ui.showMessage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -84,6 +88,7 @@ class PodcastsRepository @Inject constructor(
                 newPodcastUrls.add(url)
                 subscribedPodcasts.copy(podcastUrls = newPodcastUrls)
             }
+            showMessage("Added Podcast", context)
         } catch(e: Exception) {
             showMessage("Could not add podcast", context)
             Log.e("PodcastManager", "Could not add podcast: $e}")
@@ -124,8 +129,9 @@ class PodcastsState(
 
 @HiltViewModel
 class PodcastsViewModel @Inject constructor(
-    val podcastsRepository: PodcastsRepository
-): ViewModel() {
+    val podcastsRepository: PodcastsRepository,
+    application: Application,
+): AndroidViewModel(application) {
     private val _podcastsState = MutableStateFlow(PodcastsState())
     val podcastsState = _podcastsState.asStateFlow()
 

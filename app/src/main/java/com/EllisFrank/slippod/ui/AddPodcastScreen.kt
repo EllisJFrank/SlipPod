@@ -26,6 +26,7 @@ import com.EllisFrank.slippod.data.PodcastsViewModel
 import com.EllisFrank.slippod.ui.commonui.ListButton
 import com.EllisFrank.slippod.ui.commonui.ListRow
 import com.EllisFrank.slippod.ui.commonui.ListScreen
+import com.EllisFrank.slippod.ui.commonui.ListTextField
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -59,27 +60,18 @@ data object SearchForPodcastScreen: NavKey
 
 @Composable
 fun SearchForPodcast(
-    backStack: NavBackStack<NavKey>,
-    context: Context,
     podcastsViewModel: PodcastsViewModel = viewModel(),
     applePodcastViewModel: ApplePodcastViewModel = viewModel(),
 ) {
     ListScreen("Search For Podcast") {
-
-        ListRow {
-            val state = rememberTextFieldState()
-            TextField(
-                state = state,
-                lineLimits = TextFieldLineLimits.SingleLine,
-                onKeyboardAction = { performDefaultAction ->
-                    applePodcastViewModel.search(state.text.toString())
-                    performDefaultAction()
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(8.dp),
-            )
-        }
+        val state = rememberTextFieldState()
+        ListTextField(
+            state = state,
+            onKeyboardAction = { performDefaultAction ->
+                applePodcastViewModel.search(state.text.toString())
+                performDefaultAction()
+            }
+        )
 
         val searchResults by applePodcastViewModel.searchState.collectAsStateWithLifecycle()
 

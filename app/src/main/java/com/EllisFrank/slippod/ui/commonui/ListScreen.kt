@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
@@ -90,12 +91,13 @@ fun HeaderPreview() {
 @Composable
 fun EscapableListRow(
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 7.dp, vertical = 4.dp),
     content: @Composable (focusRequester: FocusRequester) -> Unit)
 {
     val focusRequester = remember { FocusRequester() }
 
     ListRow(
-        contentPadding = PaddingValues(0.dp),
+        contentPadding = contentPadding,
         modifier = modifier
             .clickable() {
                 focusRequester.requestFocus()
@@ -199,22 +201,18 @@ fun ListDivider() {
 @Composable
 fun ListTextField(
     state: TextFieldState,
+    modifier: Modifier = Modifier,
     lineLimits: TextFieldLineLimits = TextFieldLineLimits.SingleLine,
-    keyboardOptions: KeyboardOptions = KeyboardOptions()
+    onKeyboardAction: KeyboardActionHandler? = null,
+    keyboardOptions: KeyboardOptions = KeyboardOptions(),
 ) {
-    val focusRequester = remember { FocusRequester() }
-
-    ListRow(
-        modifier = Modifier
-            .clickable() {
-                focusRequester.requestFocus()
-            }
-    ) {
+    EscapableListRow() {  focusRequester ->
         TextField(
             state = state,
             lineLimits = lineLimits,
             keyboardOptions = keyboardOptions,
-            modifier = Modifier.focusRequester(focusRequester)
+            onKeyboardAction = onKeyboardAction,
+            modifier = modifier.focusRequester(focusRequester)
         )
     }
 }

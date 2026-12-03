@@ -1,5 +1,3 @@
-@file:UseContextualSerialization(PodcastRepository::class)
-
 package com.EllisFrank.slippod.ui
 
 import android.content.Context
