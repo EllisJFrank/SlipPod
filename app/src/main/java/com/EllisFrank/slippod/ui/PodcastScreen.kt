@@ -1,6 +1,7 @@
 package com.EllisFrank.slippod.ui
 
 import android.content.Context
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
@@ -10,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavBackStack
@@ -56,7 +58,7 @@ fun Podcast(
             podcastViewModel.refresh()
         }
 
-        EscapableListRow() { focusRequester ->
+        EscapableListRow(contentPadding = PaddingValues(0.dp)) { focusRequester ->
             LazyColumn(
                 modifier = Modifier.focusRequester(focusRequester)
             ) {
