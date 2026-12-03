@@ -54,11 +54,6 @@ import com.EllisFrank.slippod.ui.theme.SlipPodTheme
 import com.google.common.util.concurrent.MoreExecutors
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.HiltAndroidApp
-import kotlinx.coroutines.runBlocking
-
-
-const val CHANNEL_ID = "channel_id"
-const val CHANNEL_NAME = "channel_name"
 
 @HiltAndroidApp
 class SlipPod: Application() {
@@ -68,9 +63,6 @@ class SlipPod: Application() {
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     private var mediaController: MediaController? = null
-
-//    private val appSettingsViewModel: AppSettingsViewModel by viewModels()
-    private val fileStorageViewModel: FileStorageViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -104,7 +96,7 @@ class MainActivity : ComponentActivity() {
                             MovingStorage(backStack, key.filesCopiedFlow)
                         }
                         entry<StorageScreen> { Storage(backStack) }
-                        entry<ClearStorageScreen> { ClearStorage(backStack, fileStorageViewModel) }
+                        entry<ClearStorageScreen> { ClearStorage(backStack) }
                         entry<ClearStorageLoadingScreen> { key ->
                             ClearStorageLoading(backStack, key.deleteAllFilesProgress)
                         }

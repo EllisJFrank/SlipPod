@@ -26,7 +26,6 @@ import kotlin.io.path.ExperimentalPathApi
 import kotlin.io.path.copyToRecursively
 
 // TODO: Data source and repository should be more separated
-
 class FileStorageDataSource @Inject constructor(
     val appSettingsRepository: AppSettingsRepository,
 ) {
@@ -90,7 +89,7 @@ class FileStorageDataSource @Inject constructor(
         return null
     }
 
-    fun fileExists(ownerTag: String, predicate: (fileName: String) -> Boolean): Boolean {
+    suspend fun fileExists(ownerTag: String, predicate: (fileName: String) -> Boolean): Boolean {
         return listFileNames(ownerTag).any(predicate)
     }
 
@@ -100,7 +99,7 @@ class FileStorageDataSource @Inject constructor(
         return getFile(ownedFile).exists()
     }
 
-    fun listFileNames(ownerTag: String): List<String> {
+    suspend fun listFileNames(ownerTag: String): List<String> {
         val files = listFiles(ownerTag)
         val fileNames = mutableListOf<String>()
         for (file in files) {
@@ -109,7 +108,7 @@ class FileStorageDataSource @Inject constructor(
         return fileNames
     }
 
-    fun listFiles(ownerTag: String): List<File> {
+    suspend fun listFiles(ownerTag: String): List<File> {
         return getStorageDirectory().listFiles().orEmpty().filter { file ->
             file.name.contains(ownerTag)
         }
@@ -125,8 +124,6 @@ class FileStorageDataSource @Inject constructor(
     }
 
     private fun getStorageDirectory(): File {
-//        var storageDirectory = appSettingsViewModel.appSettings.value.storageDirectory
-//            ?: throw IllegalStateException("storageDirectory is null")
         val storageDirectory = appSettingsRepository.getStorageDirectory()
             ?: throw IllegalStateException("storageDirectory is null")
 
@@ -293,6 +290,7 @@ class FileStorageRepository @Inject constructor(
     }
 }
 
+// TODO: move from returning state flows to the view model holding a single FileStorageState variable
 @HiltViewModel
 class FileStorageViewModel @Inject constructor(
     private val fileStorageRepository: FileStorageRepository
@@ -316,8 +314,6 @@ class FileStorageViewModel @Inject constructor(
 
         return progressFlow
     }
-
-    fun getTotalFiles(): Int = fileStorageRepository.getTotalFiles()
 
     fun deleteAllFiles(): StateFlow<DeleteAllFilesProgress> {
         val progressFlow = MutableStateFlow(DeleteAllFilesProgress())

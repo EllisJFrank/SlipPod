@@ -9,7 +9,6 @@ import androidx.lifecycle.viewModelScope
 import com.EllisFrank.slippod.ui.showMessage
 import com.prof18.rssparser.RssParser
 import com.prof18.rssparser.model.RssChannel
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -24,7 +23,6 @@ import okhttp3.Request
 import okhttp3.Response
 import okio.IOException
 import java.security.MessageDigest
-import javax.inject.Inject
 import kotlin.text.orEmpty
 
 class PodcastDataSource (
@@ -252,7 +250,6 @@ class PodcastRepository private constructor(
         index: Int,
     ) {
         val episode = rssChannel.items[index]
-            ?: throw IllegalArgumentException("no episode with index $index")
 
         val audioUrl = episode.audio
             ?: throw IllegalStateException("Audio url at index specified is null")
@@ -321,13 +318,6 @@ class PodcastRepository private constructor(
             else -> EpisodeState()
         }
     }
-
-    // The identifier for each podcast is the sha256 hash of it's url.
-    // This ensures each podcast will have its own ID even in the case of 2 identically titled podcasts
-    // The hashed identifier gets used for filenames, or any case where the plain URL isn't suitable
-    fun podcastIdentifier(): PodcastIdentifier {
-        return podcastDataSource.podcastIdentifier
-    }
 }
 
 data class EpisodeState(
@@ -345,7 +335,7 @@ enum class EpisodeDownloadState {
 }
 
 // Podcasts are identified by the Sha-256 hash of their url
-// The reason for using the hash over the url is so that it can be used in filenames
+// The reason for using the hash instead of just the url is so that it can be used in filenames
 class PodcastIdentifier private constructor(
     val id: String,
 ) {
@@ -384,7 +374,7 @@ class PodcastViewModel(
         }
     }
 
-
+    // TODO: possibly move episode logic to it's own EpisodeViewModel
     fun getEpisodeState(episodeIndex: Int): StateFlow<EpisodeState> {
         val episodeState = MutableStateFlow(EpisodeState())
 

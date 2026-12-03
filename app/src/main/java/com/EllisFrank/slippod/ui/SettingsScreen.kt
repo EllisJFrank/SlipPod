@@ -169,9 +169,8 @@ data object ClearStorageScreen: NavKey
 @Composable
 fun ClearStorage(
     backStack: NavBackStack<NavKey>,
-    fileStorageViewModel:
-    FileStorageViewModel)
-{
+    fileStorageViewModel: FileStorageViewModel = viewModel()
+) {
     ListScreen("Clear Storage") {
         ListText("Are you sure you want to clear all storage?")
         ListButton("Yes") {

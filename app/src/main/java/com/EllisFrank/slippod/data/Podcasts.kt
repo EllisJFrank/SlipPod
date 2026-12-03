@@ -2,16 +2,11 @@ package com.EllisFrank.slippod.data
 
 import android.content.Context
 import android.util.Log
-import androidx.compose.ui.text.LinkAnnotation
 import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.Serializer
 import androidx.datastore.dataStore
 import androidx.lifecycle.ViewModel
-import androidx.room3.Dao
-import androidx.room3.Delete
-import androidx.room3.Insert
-import androidx.room3.Query
 import com.EllisFrank.slippod.ui.showMessage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -19,24 +14,15 @@ import jakarta.inject.Inject
 import jakarta.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.InputStream
 import java.io.OutputStream
-import java.net.URL
 
 @Serializable
 data class SubscribedPodcasts(
@@ -105,9 +91,6 @@ class PodcastsRepository @Inject constructor(
     }
 
     suspend fun unsubscribe(url: String) {
-        val subscribedPodcasts = context.subscribedPodcastsDataStore.data.firstOrNull()
-            ?: throw IllegalStateException("could not get subscribed podcasts from data store")
-
         context.subscribedPodcastsDataStore.updateData { subscribedPodcasts ->
             val newPodcastUrls = subscribedPodcasts.podcastUrls.toMutableList()
 
@@ -117,15 +100,6 @@ class PodcastsRepository @Inject constructor(
             newPodcastUrls.remove(url)
             subscribedPodcasts.copy(podcastUrls = newPodcastUrls)
         }
-    }
-
-    suspend fun getPodcast(podcastUrl: String): PodcastRepository {
-        val urls = getSubscribedPodcastsUrls()
-        if (!urls.contains(podcastUrl)) {
-            throw IllegalArgumentException("not subscribed to podcast with url $podcastUrl")
-        }
-
-        return PodcastRepository(podcastUrl, fileStorageRepository, context)
     }
 
     suspend fun getSubscribedPodcasts(): Map<String, PodcastRepository> {
