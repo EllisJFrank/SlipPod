@@ -10,14 +10,18 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
+import com.EllisFrank.slippod.data.ApplePodcastResult
+import com.EllisFrank.slippod.data.ApplePodcastViewModel
 import com.EllisFrank.slippod.data.PodcastsViewModel
 import com.EllisFrank.slippod.ui.commonui.ListButton
 import com.EllisFrank.slippod.ui.commonui.ListRow
@@ -58,34 +62,17 @@ fun SearchForPodcast(
     backStack: NavBackStack<NavKey>,
     context: Context,
     podcastsViewModel: PodcastsViewModel = viewModel(),
+    applePodcastViewModel: ApplePodcastViewModel = viewModel(),
 ) {
     ListScreen("Search For Podcast") {
-        val searchResults = remember {
-            mutableStateListOf<ApplePodcastResult>()
-        }
 
         ListRow {
-
             val state = rememberTextFieldState()
             TextField(
                 state = state,
                 lineLimits = TextFieldLineLimits.SingleLine,
                 onKeyboardAction = { performDefaultAction ->
-                    // clunky way of clearing searchResults if there were previous results
-                    // without this, new searches would show on top of previous ones
-                    searchResults.removeIf { true }
-
-                    CoroutineScope(Dispatchers.IO).launch {
-                        try {
-                            searchApplePodcasts(state.text.toString(), searchResults)
-                        } catch(e: Exception) {
-                            showMessage("Search unsuccessful", context)
-                            Log.e(
-                                "AddPodcast",
-                                "Could not search for podcast: ${e.message}"
-                            )
-                        }
-                    }
+                    applePodcastViewModel.search(state.text.toString())
                     performDefaultAction()
                 },
                 modifier = Modifier
@@ -94,6 +81,8 @@ fun SearchForPodcast(
             )
         }
 
+        val searchResults by applePodcastViewModel.searchState.collectAsStateWithLifecycle()
+
         LazyColumn() {
             items(searchResults) { result ->
                 ListButton(result.name) {
@@ -101,54 +90,5 @@ fun SearchForPodcast(
                 }
             }
         }
-    }
-}
-
-private fun searchApplePodcasts(
-    searchTerm: String,
-    searchResults: SnapshotStateList<ApplePodcastResult>
-) {
-    val httpCompatibleSearchTerm = searchTerm.replace(" ", "+")
-    val url = "https://itunes.apple.com/search?entity=podcast&term=$httpCompatibleSearchTerm"
-    val request = Request.Builder().url(url).build()
-    val response: Response
-
-    try {
-        response = OkHttpClient().newCall(request).execute()
-    } catch(e: Exception) {
-        throw IOException("Could not execute http request", e)
-    }
-
-    if (!response.isSuccessful) {
-        throw IOException("response indicated failure with code: ${response.code}")
-    }
-
-    try {
-        parseApplePodcastResponse(response.body.string(), searchResults)
-    } catch (e: Exception) {
-        throw Exception("Could not parse apple podcast's api response", e)
-    }
-}
-
-private data class ApplePodcastResult(var name: String, var url: String)
-
-private fun parseApplePodcastResponse(
-    response: String,
-    results: SnapshotStateList<ApplePodcastResult>
-) {
-    val json = JSONObject(response)
-
-    val jsonResults = json.getJSONArray("results")
-
-    for (index in 0 until jsonResults.length()) {
-        val jsonPodcast = jsonResults.getJSONObject(index)
-        val name = jsonPodcast.getString("collectionName")
-        val url = jsonPodcast.getString("feedUrl")
-
-        Log.d("AddPodcast", "got result with name: $name")
-
-        results.add(
-            ApplePodcastResult(name, url)
-        )
     }
 }
