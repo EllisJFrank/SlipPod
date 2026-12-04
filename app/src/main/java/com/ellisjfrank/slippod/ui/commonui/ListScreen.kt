@@ -56,7 +56,7 @@ fun ListScreen(header: String, modifier: Modifier = Modifier, content: @Composab
 }
 
 @Composable
-fun Header(text: String, modifier: Modifier = Modifier) {
+fun Header(text: String) {
     ListRow(
         modifier = Modifier
             .background(color = MaterialTheme.colorScheme.primary)
@@ -98,7 +98,7 @@ fun EscapableListRow(
                     return@onKeyEvent false
                 }
 
-                when(keyEvent.nativeKeyEvent.keyCode) {
+                when (keyEvent.nativeKeyEvent.keyCode) {
                     KeyEvent.KEYCODE_BACK -> {
                         // If focus was freed successfully, capture the input
                         // Otherwise, don't capture the input and allow it to execute it's normal behaviour
@@ -162,6 +162,7 @@ fun ListTextScrollable(text: String, modifier: Modifier = Modifier, scrollAmount
 
                         return@onKeyEvent true
                     }
+
                     KeyEvent.KEYCODE_DPAD_DOWN -> {
                         scope.launch {
                             scrollState.animateScrollBy(scrollAmount)
@@ -197,12 +198,23 @@ fun ListTextField(
     onKeyboardAction: KeyboardActionHandler? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions(),
 ) {
-    EscapableListRow() {  focusRequester ->
+    val escapableListRowFocusRequester = remember { FocusRequester() }
+
+    EscapableListRow(
+        modifier = modifier.focusRequester(escapableListRowFocusRequester)
+    ) {  focusRequester ->
         TextField(
             state = state,
             lineLimits = lineLimits,
             keyboardOptions = keyboardOptions,
-            onKeyboardAction = onKeyboardAction,
+            onKeyboardAction = { performDefaultAction ->
+                if (onKeyboardAction != null) {
+                    onKeyboardAction.onKeyboardAction(performDefaultAction)
+                } else {
+                    performDefaultAction()
+                }
+                escapableListRowFocusRequester.requestFocus()
+            },
             modifier = modifier.focusRequester(focusRequester)
         )
     }
