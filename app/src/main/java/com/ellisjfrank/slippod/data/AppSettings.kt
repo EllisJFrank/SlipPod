@@ -77,14 +77,8 @@ class AppSettingsRepository @Inject constructor(@ApplicationContext val context:
         context.settingsDataStore.data
 
     // TODO: convert to state flow
-    fun getStorageDirectory(): String? {
-        // Yes it blocks the thread, but everytime this function is called,
-        // storageDirectory is needed immediately
-        val dir = runBlocking {
-            return@runBlocking context.settingsDataStore.data.firstOrNull()?.storageDirectory
-        }
-
-        return dir
+    suspend fun getStorageDirectory(): String? {
+        return context.settingsDataStore.data.firstOrNull()?.storageDirectory
     }
 
     suspend fun setStorageDirectory(

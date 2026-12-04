@@ -68,16 +68,16 @@ class FileStorageDataSource @Inject constructor(
         onComplete()
     }
 
-    fun getTotalFiles(): Int {
+    suspend fun getTotalFiles(): Int {
         return getStorageDirectory().walkTopDown().toList().size
     }
 
-    fun readFileString(ownedFile: OwnedFile, charset: Charset = Charsets.UTF_8): String? {
+    suspend fun readFileString(ownedFile: OwnedFile, charset: Charset = Charsets.UTF_8): String? {
         val file = getFileIfExists(ownedFile)
         return file?.readText(charset)
     }
 
-     fun getFileIfExists(ownedFile: OwnedFile): File? {
+     suspend fun getFileIfExists(ownedFile: OwnedFile): File? {
         for (file in getStorageDirectory().listFiles().orEmpty()) {
             if (file.name == ownedFile.ownedName()) {
                 return file
@@ -93,7 +93,7 @@ class FileStorageDataSource @Inject constructor(
         return listFileNames(ownerTag).any(predicate)
     }
 
-    fun fileExists(ownedFile: OwnedFile): Boolean {
+    suspend fun fileExists(ownedFile: OwnedFile): Boolean {
         val file = getFile(ownedFile)
         Log.d("FileStorageDataSource", "checking whether file exists: ${file.absolutePath}")
         return getFile(ownedFile).exists()
@@ -114,16 +114,16 @@ class FileStorageDataSource @Inject constructor(
         }
     }
 
-    private fun getFile(ownedFile: OwnedFile): File {
+    private suspend fun getFile(ownedFile: OwnedFile): File {
         val storageDirectory = getStorageDirectory()
         return File(storageDirectory, ownedFile.ownedName())
     }
 
-    private fun getTempFile(ownedFile: OwnedFile): File {
+    private suspend fun getTempFile(ownedFile: OwnedFile): File {
         return File(getStorageDirectory(), ownedFile.ownedName()+".tmp")
     }
 
-    private fun getStorageDirectory(): File {
+    private suspend fun getStorageDirectory(): File {
         val storageDirectory = appSettingsRepository.getStorageDirectory()
             ?: throw IllegalStateException("storageDirectory is null")
 
@@ -251,7 +251,7 @@ class FileStorageRepository @Inject constructor(
         return fileState
     }
 
-    fun getTotalFiles(): Int = fileStorageDataSource.getTotalFiles()
+    suspend fun getTotalFiles(): Int = fileStorageDataSource.getTotalFiles()
 
     suspend fun deleteAllFiles(onFileDeleted: () -> Unit = {}) = fileStorageDataSource.deleteAllFiles(onFileDeleted)
 
