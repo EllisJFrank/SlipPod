@@ -66,6 +66,7 @@ dataStore(
 class AppSettingsRepository @Inject constructor(@ApplicationContext val context: Context) {
     init {
         val dirs = context.getExternalFilesDirs(null)
+        // TODO: switch to using storage manager for getting usable space
         dirs.sortBy { it.usableSpace }
 
         CoroutineScope(Dispatchers.Main).launch {
@@ -76,7 +77,6 @@ class AppSettingsRepository @Inject constructor(@ApplicationContext val context:
     fun appSettingsFlow(): Flow<AppSettings> =
         context.settingsDataStore.data
 
-    // TODO: convert to state flow
     suspend fun getStorageDirectory(): String? {
         return context.settingsDataStore.data.firstOrNull()?.storageDirectory
     }
