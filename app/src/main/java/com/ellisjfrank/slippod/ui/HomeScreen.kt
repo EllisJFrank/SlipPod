@@ -18,6 +18,7 @@ fun Home(backStack: NavBackStack<NavKey>)  {
         ListButton("Subscriptions") { backStack.add(SubscriptionsScreen) }
         ListButton("Add Podcast") { backStack.add(AddPodcastScreen) }
         ListButton("Now Playing") { backStack.add(NowPlayingScreen) }
+        ListButton("Recently Played") { backStack.add(RecentlyPlayedScreen) }
         ListButton("Settings") { backStack.add(SettingsScreen) }
     }
 }

@@ -12,6 +12,7 @@ import androidx.media3.session.SessionToken
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
+import com.ellisjfrank.slippod.data.SlipMediaControllerRepo
 import com.ellisjfrank.slippod.player.SleepTimer
 import com.ellisjfrank.slippod.player.AudioPlayerService
 import com.ellisjfrank.slippod.ui.AddPodcast
@@ -38,6 +39,8 @@ import com.ellisjfrank.slippod.ui.Podcast
 import com.ellisjfrank.slippod.ui.PodcastScreen
 import com.ellisjfrank.slippod.ui.ReallyUnsubscribe
 import com.ellisjfrank.slippod.ui.ReallyUnsubscribeScreen
+import com.ellisjfrank.slippod.ui.RecentlyPlayed
+import com.ellisjfrank.slippod.ui.RecentlyPlayedScreen
 import com.ellisjfrank.slippod.ui.SearchForPodcast
 import com.ellisjfrank.slippod.ui.SearchForPodcastScreen
 import com.ellisjfrank.slippod.ui.Settings
@@ -52,6 +55,7 @@ import com.ellisjfrank.slippod.ui.theme.SlipPodTheme
 import com.google.common.util.concurrent.MoreExecutors
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.HiltAndroidApp
+import javax.inject.Inject
 
 @HiltAndroidApp
 class SlipPod: Application() {
@@ -60,7 +64,7 @@ class SlipPod: Application() {
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
-    private var mediaController: MediaController? = null
+    @Inject lateinit var slipMediaControllerRepo: SlipMediaControllerRepo
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -82,9 +86,9 @@ class MainActivity : ComponentActivity() {
                             Podcast(key.podcastUrl, backStack)
                         }
                         entry<EpisodeScreen> { key ->
-                            Episode(key.podcastUrl, key.episodeIndex, mediaController, context)
+                            Episode(key.podcastUrl, key.episodeIndex, context)
                         }
-                        entry<NowPlayingScreen> { NowPlaying(mediaController) }
+                        entry<NowPlayingScreen> { NowPlaying() }
                         entry<SettingsScreen> { Settings(backStack) }
                         entry<PickStorageScreen> { PickStorage(backStack, context) }
                         entry<MoveStorageScreen> { key ->
@@ -106,6 +110,7 @@ class MainActivity : ComponentActivity() {
                             Description(key.podcastUrl)
                         }
                         entry<SleepTimerScreen> { SleepTimer(context) }
+                        entry<RecentlyPlayedScreen> { RecentlyPlayed() }
                     }
                 )
             }
@@ -123,10 +128,17 @@ class MainActivity : ComponentActivity() {
         controllerFuture.addListener(
             {
                 // MediaController is available here with controllerFuture.get()
-                mediaController = controllerFuture.get()
+                val mediaController = controllerFuture.get()
+                slipMediaControllerRepo.setMediaController(mediaController!!)
                 SleepTimer.mediaController = mediaController
             },
             MoreExecutors.directExecutor(),
         )
+    }
+
+    override fun onDestroy() {
+        slipMediaControllerRepo.shutdown()
+
+        super.onDestroy()
     }
 }

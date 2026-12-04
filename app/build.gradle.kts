@@ -74,6 +74,8 @@ dependencies {
     ksp(libs.androidx.room3.compiler)
     implementation(libs.androidx.datastore)
     implementation(libs.kotlinx.serialization.json)
-    implementation("com.google.dagger:hilt-android:2.60.1")
-    ksp("com.google.dagger:hilt-android-compiler:2.60.1")
+    implementation(libs.hilt.android)
+    ksp(libs.hilt.android.compiler)
+    implementation(libs.androidx.media3.inspector)
+    implementation(libs.androidx.media3.inspector.frame)
 }

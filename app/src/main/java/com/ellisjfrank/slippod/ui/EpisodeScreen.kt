@@ -13,6 +13,8 @@ import androidx.media3.common.MediaItem
 import androidx.navigation3.runtime.NavKey
 import com.ellisjfrank.slippod.data.EpisodeDownloadState
 import com.ellisjfrank.slippod.data.PodcastsViewModel
+import com.ellisjfrank.slippod.data.RecentlyPlayedViewModel
+import com.ellisjfrank.slippod.data.SlipMediaControllerVM
 import com.ellisjfrank.slippod.ui.commonui.ListButton
 import com.ellisjfrank.slippod.ui.commonui.ListScreen
 import com.ellisjfrank.slippod.ui.commonui.ListText
@@ -25,9 +27,9 @@ data class EpisodeScreen(var podcastUrl: String, var episodeIndex: Int): NavKey 
 fun Episode(
     podcastUrl: String,
     episodeIndex: Int,
-    mediaController: MediaController?,
     context: Context,
-    podcastsViewModel: PodcastsViewModel = viewModel()
+    podcastsViewModel: PodcastsViewModel = viewModel(),
+    mediaControllerVM: SlipMediaControllerVM = viewModel()
 ) {
     val podcastsState by podcastsViewModel.podcastsState.collectAsStateWithLifecycle()
     val podcastViewModel = remember { podcastsState.subscribedPodcasts[podcastUrl] } ?: return
@@ -43,18 +45,17 @@ fun Episode(
             ListButton("Play") {
                 val uri = episodeState.fileUri
                     ?: throw IllegalStateException("episode file doesn't exist")
-                val mediaItem = MediaItem.Builder().setUri(uri).build()
 
-                mediaController?.setMediaItem(mediaItem)
-                mediaController?.play()
+                mediaControllerVM.setMedia(uri)
+                mediaControllerVM.play()
             }
         } else {
             ListButton("Stream") {
                 val uri = episode?.audio?.toUri()
-                val mediaItem = MediaItem.Builder().setUri(uri).build()
+                    ?: throw IllegalStateException("episode has no audio uri")
 
-                mediaController?.setMediaItem(mediaItem)
-                mediaController?.play()
+                mediaControllerVM.setMedia(uri)
+                mediaControllerVM.play()
             }
 
             ListButton("Download") {

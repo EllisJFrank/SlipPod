@@ -1,7 +1,16 @@
 package com.ellisjfrank.slippod.player
 
+import android.content.Intent
+import android.content.ServiceConnection
+import android.util.Log
+import androidx.annotation.OptIn
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.common.listenTo
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.session.MediaController
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import androidx.room3.ColumnInfo
@@ -11,11 +20,30 @@ import androidx.room3.Entity
 import androidx.room3.Insert
 import androidx.room3.PrimaryKey
 import androidx.room3.Query
+import com.ellisjfrank.slippod.data.RecentlyPlayedItem
+import com.ellisjfrank.slippod.data.RecentlyPlayedRepository
+import com.ellisjfrank.slippod.data.RecentlyPlayedViewModel
+import dagger.hilt.android.AndroidEntryPoint
+import dagger.hilt.android.qualifiers.ApplicationContext
+import jakarta.inject.Inject
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import java.util.concurrent.Executor
 
-const val SERVICE_ID = 329
+@AndroidEntryPoint
 class AudioPlayerService: MediaSessionService() {
     var mediaSession: MediaSession? = null
-    var audioPlayerDao: AudioPlayerDao? = null
+    var positionSavingJob: Job? = null
+
+    @Inject lateinit var recentlyPlayedRepository: RecentlyPlayedRepository
 
     override fun onCreate() {
         super.onCreate()
@@ -23,52 +51,55 @@ class AudioPlayerService: MediaSessionService() {
         val player = ExoPlayer.Builder(this).build()
         mediaSession = MediaSession.Builder(this, player).build()
 
-        val listener = object: Player.Listener {
-            override fun onPlaybackStateChanged(playbackState: Int) {
-                super.onPlaybackStateChanged(playbackState)
-
-                // Start at saved position if playing
-                if (playbackState == Player.STATE_READY) {
+        // TODO: fix the spaghetti
+        // This launches a coroutine that listens to player events
+        // If the media session starts playing
+        CoroutineScope(Dispatchers.Main).launch {
+            mediaSession?.player?.listenTo(Player.EVENT_PLAYBACK_STATE_CHANGED) { event ->
+                if (mediaSession?.player?.isPlaying ?: false) {
+                    positionSavingJob?.cancel()
+                    positionSavingJob = CoroutineScope(Dispatchers.Main).launch {
+                        positionSavingJob()
+                    }
+                } else {
+                    positionSavingJob?.cancel()
                 }
-
-                // Save position if stopping/pausing
             }
         }
     }
 
+    suspend fun positionSavingJob() = coroutineScope {
+        while(true) {
+            delay(10000)
+            saveCurrentItemToRecentlyPlayed()
+            ensureActive()
+        }
+    }
+
     override fun onDestroy() {
-        mediaSession?.player?.stop()
         mediaSession?.run {
             player.release()
             release()
-            mediaSession = null
         }
 
+        mediaSession = null
+
         super.onDestroy()
+    }
+
+    fun saveCurrentItemToRecentlyPlayed() {
+        val uri = mediaSession?.player?.currentMediaItem?.mediaId ?: return
+        val name = mediaSession?.player?.mediaMetadata?.title?.toString() ?: return
+        val currentPosition = mediaSession?.player?.currentPosition ?: return
+
+        Log.d("AudioPlayerService", "saving current item to recently listened")
+
+        CoroutineScope(Dispatchers.IO).launch {
+            recentlyPlayedRepository.addItem(uri, name, currentPosition)
+        }
     }
 
     override fun onGetSession(controllerInfo: androidx.media3.session.MediaSession.ControllerInfo): androidx.media3.session.MediaSession? {
         return mediaSession
     }
-}
-
-@Entity
-data class AudioPlayerRow(
-    @PrimaryKey val uri: String,
-    @ColumnInfo(name = "lastPosition") val lastPosition: Int,
-)
-
-@Dao
-interface AudioPlayerDao {
-    @Query("SELECT * FROM AudioPlayerRow")
-    suspend fun getAll(): List<AudioPlayerRow>
-
-    @Query("SELECT * FROM AudioPlayerRow WHERE uri IN (:uris)")
-    suspend fun loadAllByURIs(uris: Array<String>): List<AudioPlayerRow>
-
-    @Insert
-    suspend fun insertAll(vararg audioPlayerRows: AudioPlayerRow)
-
-    @Delete
-    suspend fun deleteAll(audioPlayerRow: AudioPlayerRow)
 }

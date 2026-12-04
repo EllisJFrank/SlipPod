@@ -14,15 +14,18 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import androidx.media3.ui.compose.material3.buttons.PlayPauseButton
 import androidx.media3.ui.compose.material3.indicator.PositionAndDurationText
 import androidx.media3.ui.compose.material3.indicator.ProgressSlider
 import androidx.navigation3.runtime.NavKey
+import com.ellisjfrank.slippod.data.SlipMediaControllerVM
 import com.ellisjfrank.slippod.ui.commonui.DPadMediaController
 import com.ellisjfrank.slippod.ui.commonui.ListRow
 import com.ellisjfrank.slippod.ui.commonui.ListScreen
+import com.ellisjfrank.slippod.ui.commonui.ListText
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -30,13 +33,15 @@ data object NowPlayingScreen: NavKey
 
 @OptIn(UnstableApi::class, ExperimentalMaterial3Api::class)
 @Composable
-fun NowPlaying(mediaController: MediaController?) {
+fun NowPlaying(
+    mediaControllerVM: SlipMediaControllerVM = viewModel()
+) {
 
     ListScreen("Now Playing") {
         DPadMediaController(
-            mediaController
+            mediaControllerVM.getMediaController()
         ) {
-            mediaController
+            val mediaController = mediaControllerVM.getMediaController()
                 ?: return@DPadMediaController
 
             // Enters the focus into the media controller
@@ -63,6 +68,13 @@ fun NowPlaying(mediaController: MediaController?) {
                         contentDescription = "Artwork",
                     )
                 }
+
+                ListRow() {
+                    val title = mediaController.mediaMetadata.title?.toString()
+                        ?: return@ListRow
+                    ListText(title)
+                }
+
                 ListRow(
                     horizontalArrangement = Arrangement.Center,
                     modifier = Modifier
