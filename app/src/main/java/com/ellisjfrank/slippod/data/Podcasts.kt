@@ -74,7 +74,8 @@ class PodcastsRepository @Inject constructor(
         cause: Throwable? = null,
     ): Exception(message, cause)
 
-    suspend fun subscribe(url: String) {
+    // Returns the name of the podcast
+    suspend fun subscribe(url: String): String {
         val subscribedPodcasts = context.subscribedPodcastsDataStore.data.firstOrNull()
             ?: throw IllegalStateException("could not get subscribed podcasts from data store")
 
@@ -86,13 +87,15 @@ class PodcastsRepository @Inject constructor(
         // Building the podcast repo makes it actually request the rss feed and save it.
         // Without this, podcasts can be added without any internet, but will only show
         // up after internet is available and the state is updated by other causes.
-        PodcastRepository(url, fileStorageRepository, context)
+        val podcastRepo = PodcastRepository(url, fileStorageRepository, context)
 
         context.subscribedPodcastsDataStore.updateData { subscribedPodcasts ->
             val newPodcastUrls = subscribedPodcasts.podcastUrls.toMutableList()
             newPodcastUrls.add(url)
             subscribedPodcasts.copy(podcastUrls = newPodcastUrls)
         }
+
+        return podcastRepo.rssChannel.title.orEmpty()
     }
 
     suspend fun unsubscribe(url: String) {
@@ -143,8 +146,10 @@ class PodcastsViewModel @Inject constructor(
 
     fun subscribe(url: String) {
         CoroutineScope(Dispatchers.IO).launch {
+            uiNotifier.post("Adding podcast")
             try {
-                podcastsRepository.subscribe(url)
+                val title = podcastsRepository.subscribe(url)
+                uiNotifier.post("Added $title")
             } catch (_: PodcastsRepository.PodcastAlreadyAddedException) {
                 uiNotifier.post("Podcast already added")
             } catch (e: Exception) {
@@ -160,6 +165,7 @@ class PodcastsViewModel @Inject constructor(
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 podcastsRepository.unsubscribe(url)
+                uiNotifier.post("Unsubscribed")
             } catch (e: Exception) {
                 uiNotifier.post("Could not unsubscribe")
                 Log.e("PodcastsViewModel", "could not unsubscribe: $e")

@@ -394,6 +394,8 @@ class PodcastViewModel(
         CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
             try {
                 podcastRepository.downloadEpisode(index)
+                val title = podcastRepository.rssChannel.items[index].title
+                uiNotifier.post("Downloaded $title")
             } catch (e: Exception) {
                 uiNotifier.post("Could not download episode (do you have internet?)")
                 Log.e("PodcastViewModel", "could not download episode: $e")
