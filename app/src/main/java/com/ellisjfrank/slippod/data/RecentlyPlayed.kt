@@ -8,6 +8,7 @@ import androidx.datastore.core.Serializer
 import androidx.datastore.dataStore
 import androidx.lifecycle.ViewModel
 import androidx.media3.common.Player
+import com.ellisjfrank.slippod.ui.UiNotifier
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
@@ -27,7 +28,7 @@ import javax.inject.Singleton
 
 @Singleton
 class RecentlyPlayedRepository @Inject constructor(
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
 ) {
     private val _recentlyPlayedState = MutableStateFlow(RecentlyPlayed())
     val recentlyPlayedState = _recentlyPlayedState.asStateFlow()

@@ -71,6 +71,7 @@ fun PickStorage(
 
         LazyColumn() {
             // Potentially blocking, should probably be accessed through a view model, but whatever
+            // TODO: move this call to FileStorageViewModel
             val dirs = context.getExternalFilesDirs(null)
 
             items(dirs) { dir ->
@@ -201,7 +202,7 @@ fun ClearStorageLoading(
 data object SleepTimerScreen: NavKey
 
 @Composable
-fun SleepTimer(context: Context) {
+fun SleepTimer() {
     ListScreen("Sleep Timer") {
         ListText("Set Timer (Minutes)")
 
@@ -214,7 +215,6 @@ fun SleepTimer(context: Context) {
 
         ListButton("Set") {
             if (textField.text.toString().isEmpty()) {
-                showMessage("Must set a number to start sleep timer", context)
                 return@ListButton
             }
 

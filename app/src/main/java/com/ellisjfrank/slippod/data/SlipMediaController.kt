@@ -8,6 +8,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.listenTo
 import androidx.media3.session.MediaController
+import com.ellisjfrank.slippod.ui.UiNotifier
 import dagger.hilt.android.lifecycle.HiltViewModel
 import jakarta.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
@@ -16,15 +17,16 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import java.net.UnknownHostException
 import javax.inject.Inject
 
 // Wrapper around MediaController to add additional features
 @Singleton
 class SlipMediaControllerRepo @Inject constructor(
-    val recentlyPlayedRepository: RecentlyPlayedRepository
+    val recentlyPlayedRepository: RecentlyPlayedRepository,
+    val uiNotifier: UiNotifier,
 ) {
     private var mediaController: MediaController? = null
-    class FinishedSeekingException(message: String? = null, cause: Throwable? = null): Exception(message, cause)
 
     fun play() {
         mediaController?.play()
@@ -82,6 +84,22 @@ class SlipMediaControllerRepo @Inject constructor(
 
     fun setMediaController(newMediaController: MediaController) {
         mediaController = newMediaController
+
+
+        CoroutineScope(Dispatchers.Main).launch {
+            mediaController?.listenTo(Player.EVENT_PLAYER_ERROR) {
+                val error = mediaController?.playerError ?: return@listenTo
+                when (error.cause?.cause) {
+                    is UnknownHostException -> {
+                        uiNotifier.post("Could not stream podcast (do you have internet?)")
+                    }
+                    else -> {
+                        uiNotifier.post("Player error")
+                        Log.e("SlipMediaControllerRepo", "player error: $error")
+                    }
+                }
+            }
+        }
     }
 
     private fun addCurrentItemToRecentlyListened() {

@@ -6,7 +6,7 @@ import android.util.Log
 import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.ellisjfrank.slippod.ui.showMessage
+import com.ellisjfrank.slippod.ui.UiNotifier
 import com.prof18.rssparser.RssParser
 import com.prof18.rssparser.model.RssChannel
 import kotlinx.coroutines.CoroutineScope
@@ -23,6 +23,7 @@ import okhttp3.Request
 import okhttp3.Response
 import okio.IOException
 import java.security.MessageDigest
+import javax.inject.Inject
 import kotlin.text.orEmpty
 
 class PodcastDataSource (
@@ -194,6 +195,9 @@ class PodcastDataSource (
 
 class PodcastRepository private constructor(
     val url: String,
+    // TODO these 2 vars might need a mutex because they get accessed from both IO and Main
+    // If suspicious race conditions pop up, this could be the cause
+    // I'd rather not use a mutex if I don't have to though
     var cachedRssXml: String,
     var rssChannel: RssChannel,
     val podcastDataSource: PodcastDataSource,
@@ -241,11 +245,6 @@ class PodcastRepository private constructor(
         }
     }
 
-    fun getTitle(): String {
-        return rssChannel.title
-            ?: throw IllegalStateException("rssChannel.title is null")
-    }
-
     suspend fun downloadEpisode(
         index: Int,
     ) {
@@ -284,8 +283,6 @@ class PodcastRepository private constructor(
                 )
             )
         }
-
-        showMessage("Downloaded ${episode.title}", context)
     }
 
     suspend fun clearPodcastFiles() = podcastDataSource.clearPodcastFiles()
@@ -356,7 +353,8 @@ data class PodcastState(
 )
 
 class PodcastViewModel(
-    val podcastRepository: PodcastRepository
+    private val podcastRepository: PodcastRepository,
+    private val uiNotifier: UiNotifier,
 ): ViewModel() {
     private val _podcastState = MutableStateFlow<PodcastState?>(null)
     val podcastState = _podcastState.asStateFlow()
@@ -369,8 +367,13 @@ class PodcastViewModel(
 
     fun refresh() {
         CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
-            podcastRepository.updateRssChannel()
-            updateState()
+            try {
+                podcastRepository.updateRssChannel()
+                updateState()
+            } catch (e: Exception) {
+                uiNotifier.post("Could not refresh (do you have internet?)")
+                Log.e("PodcastViewModel", "could not update rss channel: $e")
+            }
         }
     }
 
@@ -389,7 +392,12 @@ class PodcastViewModel(
 
     fun downloadEpisode(index: Int) {
         CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
-            podcastRepository.downloadEpisode(index)
+            try {
+                podcastRepository.downloadEpisode(index)
+            } catch (e: Exception) {
+                uiNotifier.post("Could not download episode (do you have internet?)")
+                Log.e("PodcastViewModel", "could not download episode: $e")
+            }
         }
     }
 

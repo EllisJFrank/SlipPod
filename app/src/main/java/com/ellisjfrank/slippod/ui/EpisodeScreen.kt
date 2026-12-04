@@ -59,7 +59,6 @@ fun Episode(
             }
 
             ListButton("Download") {
-                showMessage("Downloading ${episode?.title.orEmpty()}", context)
                 podcastViewModel.downloadEpisode(episodeIndex)
             }
 

@@ -95,7 +95,11 @@ class AudioPlayerService: MediaSessionService() {
         Log.d("AudioPlayerService", "saving current item to recently listened")
 
         CoroutineScope(Dispatchers.IO).launch {
-            recentlyPlayedRepository.addItem(uri, name, currentPosition)
+            try {
+                recentlyPlayedRepository.addItem(uri, name, currentPosition)
+            } catch (e: Exception) {
+                Log.e("AudioPlayerService", "failed to save recently played item: $e")
+            }
         }
     }
 

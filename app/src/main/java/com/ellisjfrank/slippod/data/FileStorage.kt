@@ -1,8 +1,11 @@
 package com.ellisjfrank.slippod.data
 
+import android.content.Context
 import android.util.Log
 import androidx.lifecycle.ViewModel
+import com.ellisjfrank.slippod.ui.UiNotifier
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -171,7 +174,7 @@ class FileStorageDataSource @Inject constructor(
     suspend fun removeFilesWithOwnerTag(ownerTag: String) = coroutineScope {
         for (file in getStorageDirectory().listFiles().orEmpty()) {
             if (file.name.contains(ownerTag)) {
-                Log.d("FileStorage", "removing file: $file.name")
+                Log.d("FileStorage", "removing file: $file")
                 file.deleteRecursively()
             }
         }
@@ -293,7 +296,8 @@ class FileStorageRepository @Inject constructor(
 // TODO: move from returning state flows to the view model holding a single FileStorageState variable
 @HiltViewModel
 class FileStorageViewModel @Inject constructor(
-    private val fileStorageRepository: FileStorageRepository
+    private val fileStorageRepository: FileStorageRepository,
+    private val uiNotifier: UiNotifier,
 ): ViewModel() {
     fun moveStorage(oldDir: String, newDir: String): StateFlow<MoveStorageProgress> {
         val progressFlow = MutableStateFlow(MoveStorageProgress())
@@ -301,15 +305,19 @@ class FileStorageViewModel @Inject constructor(
         CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
             val totalFiles = fileStorageRepository.getTotalFiles()
             var filesMoved = 0
-
-            fileStorageRepository.moveStorage(
-                File(oldDir),
-                File(newDir),
-                onFileCopy = {
-                    filesMoved++
-                    progressFlow.tryEmit(MoveStorageProgress(totalFiles, filesMoved))
-                }
-            )
+            try {
+                fileStorageRepository.moveStorage(
+                    File(oldDir),
+                    File(newDir),
+                    onFileCopy = {
+                        filesMoved++
+                        progressFlow.tryEmit(MoveStorageProgress(totalFiles, filesMoved))
+                    }
+                )
+            } catch (e: Exception) {
+                uiNotifier.post("Could not move storage")
+                Log.e("FileStorageViewModel", "Could not move storage: $e")
+            }
         }
 
         return progressFlow
@@ -322,9 +330,14 @@ class FileStorageViewModel @Inject constructor(
             val totalFiles = fileStorageRepository.getTotalFiles()
             var filesDeleted = 0
 
-            fileStorageRepository.deleteAllFiles {
-                filesDeleted++
-                progressFlow.tryEmit(DeleteAllFilesProgress(totalFiles, filesDeleted))
+            try {
+                fileStorageRepository.deleteAllFiles {
+                    filesDeleted++
+                    progressFlow.tryEmit(DeleteAllFilesProgress(totalFiles, filesDeleted))
+                }
+            } catch (e: Exception) {
+                uiNotifier.post("Could not clear storage")
+                Log.e("FileStorageViewModel", "could not delete all files: $e")
             }
         }
 

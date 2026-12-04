@@ -81,7 +81,6 @@ fun ReallyUnsubscribe(
             backStack.removeAt(backStack.lastIndex)
             backStack.removeAt(backStack.lastIndex)
             podcastsViewModel.unsubscribe(podcastUrl)
-            showMessage("Unsubscribed", context)
         }
     }
 }

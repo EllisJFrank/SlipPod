@@ -9,6 +9,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+// TODO: move sleep timer functionality to SlipMediaController
 object SleepTimer {
     var mediaController: MediaController? = null
     var totalTime = mutableIntStateOf(0)

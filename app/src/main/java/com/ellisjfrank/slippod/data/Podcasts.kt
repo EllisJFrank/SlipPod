@@ -8,7 +8,8 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.core.Serializer
 import androidx.datastore.dataStore
 import androidx.lifecycle.AndroidViewModel
-import com.ellisjfrank.slippod.ui.showMessage
+import androidx.lifecycle.ViewModel
+import com.ellisjfrank.slippod.ui.UiNotifier
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import jakarta.inject.Inject
@@ -68,27 +69,29 @@ class PodcastsRepository @Inject constructor(
     @ApplicationContext val context: Context,
     val fileStorageRepository: FileStorageRepository,
 ) {
+    class PodcastAlreadyAddedException(
+        message: String? = null,
+        cause: Throwable? = null,
+    ): Exception(message, cause)
+
     suspend fun subscribe(url: String) {
         val subscribedPodcasts = context.subscribedPodcastsDataStore.data.firstOrNull()
             ?: throw IllegalStateException("could not get subscribed podcasts from data store")
 
         if (subscribedPodcasts.podcastUrls.contains(url)) {
-            showMessage("Podcast already added", context)
-            return
+            throw PodcastAlreadyAddedException()
         }
 
-        showMessage("Adding Podcast", context)
 
-        try {
-            context.subscribedPodcastsDataStore.updateData { subscribedPodcasts ->
-                val newPodcastUrls = subscribedPodcasts.podcastUrls.toMutableList()
-                newPodcastUrls.add(url)
-                subscribedPodcasts.copy(podcastUrls = newPodcastUrls)
-            }
-            showMessage("Added Podcast", context)
-        } catch(e: Exception) {
-            showMessage("Could not add podcast", context)
-            Log.e("PodcastManager", "Could not add podcast: $e}")
+        // Building the podcast repo makes it actually request the rss feed and save it.
+        // Without this, podcasts can be added without any internet, but will only show
+        // up after internet is available and the state is updated by other causes.
+        PodcastRepository(url, fileStorageRepository, context)
+
+        context.subscribedPodcastsDataStore.updateData { subscribedPodcasts ->
+            val newPodcastUrls = subscribedPodcasts.podcastUrls.toMutableList()
+            newPodcastUrls.add(url)
+            subscribedPodcasts.copy(podcastUrls = newPodcastUrls)
         }
     }
 
@@ -126,9 +129,9 @@ class PodcastsState(
 
 @HiltViewModel
 class PodcastsViewModel @Inject constructor(
-    val podcastsRepository: PodcastsRepository,
-    application: Application,
-): AndroidViewModel(application) {
+    private val podcastsRepository: PodcastsRepository,
+    private val uiNotifier: UiNotifier,
+): ViewModel() {
     private val _podcastsState = MutableStateFlow(PodcastsState())
     val podcastsState = _podcastsState.asStateFlow()
 
@@ -140,25 +143,42 @@ class PodcastsViewModel @Inject constructor(
 
     fun subscribe(url: String) {
         CoroutineScope(Dispatchers.IO).launch {
-            podcastsRepository.subscribe(url)
+            try {
+                podcastsRepository.subscribe(url)
+            } catch (_: PodcastsRepository.PodcastAlreadyAddedException) {
+                uiNotifier.post("Podcast already added")
+            } catch (e: Exception) {
+                uiNotifier.post("Could not add podcast (do you have wifi?)")
+                Log.e("PodcastsViewModel", "Could not add podcast: $e")
+            }
+
             updateState()
         }
     }
 
     fun unsubscribe(url: String) {
         CoroutineScope(Dispatchers.IO).launch {
-            podcastsRepository.unsubscribe(url)
+            try {
+                podcastsRepository.unsubscribe(url)
+            } catch (e: Exception) {
+                uiNotifier.post("Could not unsubscribe")
+                Log.e("PodcastsViewModel", "could not unsubscribe: $e")
+            }
+
             updateState()
         }
     }
 
     private suspend fun updateState() {
         val subscribedPodcasts = mutableMapOf<String, PodcastViewModel>()
-
-        for ((url, podcastRepository) in podcastsRepository.getSubscribedPodcasts().entries) {
-            subscribedPodcasts[url] = PodcastViewModel(podcastRepository)
+        try {
+            for ((url, podcastRepository) in podcastsRepository.getSubscribedPodcasts().entries) {
+                subscribedPodcasts[url] = PodcastViewModel(podcastRepository, uiNotifier)
+            }
+        } catch (e: Exception) {
+            Log.e("PodcastsViewModel", "could not update state: $e")
         }
-
+        
         _podcastsState.emit(PodcastsState(subscribedPodcasts))
     }
 }

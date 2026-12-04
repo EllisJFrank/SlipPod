@@ -1,12 +1,14 @@
 package com.ellisjfrank.slippod.data
 
 import android.content.Context
+import android.util.Log
 import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.Serializer
 import androidx.datastore.dataStore
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ellisjfrank.slippod.ui.UiNotifier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -92,7 +94,8 @@ class AppSettingsRepository @Inject constructor(@ApplicationContext val context:
 
 @HiltViewModel
 class AppSettingsViewModel @Inject constructor(
-    private val appSettingsRepository: AppSettingsRepository
+    private val appSettingsRepository: AppSettingsRepository,
+    private val uiNotifier: UiNotifier,
 ): ViewModel() {
 
     val appSettings: StateFlow<AppSettings> = appSettingsRepository
@@ -106,7 +109,12 @@ class AppSettingsViewModel @Inject constructor(
 
     fun setStorageDirectory(newDir: String) {
         viewModelScope.launch {
-            appSettingsRepository.setStorageDirectory(newDir)
+            try {
+                appSettingsRepository.setStorageDirectory(newDir)
+            } catch (e: Exception) {
+                uiNotifier.post("Could not set storage directory")
+                Log.e("AppSettingsViewModel", "Could not set storage directory: $e")
+            }
         }
     }
 }

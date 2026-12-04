@@ -109,7 +109,7 @@ class MainActivity : ComponentActivity() {
                         entry<DescriptionScreen> { key ->
                             Description(key.podcastUrl)
                         }
-                        entry<SleepTimerScreen> { SleepTimer(context) }
+                        entry<SleepTimerScreen> { SleepTimer() }
                         entry<RecentlyPlayedScreen> { RecentlyPlayed() }
                     }
                 )

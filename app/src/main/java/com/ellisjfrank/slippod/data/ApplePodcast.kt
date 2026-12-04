@@ -2,6 +2,7 @@ package com.ellisjfrank.slippod.data
 
 import android.util.Log
 import androidx.lifecycle.ViewModel
+import com.ellisjfrank.slippod.ui.UiNotifier
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -18,6 +19,8 @@ import javax.inject.Singleton
 
 @Singleton
 class ApplePodcastRepository @Inject constructor() {
+
+    // TODO: throw custom exception at beginning if no internet is available so that user can be notified
     fun search(searchTerm: String): List<ApplePodcastResult> {
         val httpCompatibleSearchTerm = searchTerm.replace(" ", "+")
         val url = "https://itunes.apple.com/search?entity=podcast&term=$httpCompatibleSearchTerm"
@@ -69,15 +72,21 @@ data class ApplePodcastResult(var name: String = "", var url: String = "")
 
 @HiltViewModel
 class ApplePodcastViewModel @Inject constructor(
-    val applePodcastRepository: ApplePodcastRepository
+    val applePodcastRepository: ApplePodcastRepository,
+    val uiNotifier: UiNotifier,
 ): ViewModel() {
     private val _searchState = MutableStateFlow(listOf<ApplePodcastResult>())
     val searchState = _searchState.asStateFlow()
 
     fun search(searchTerm: String) {
         CoroutineScope(Dispatchers.IO).launch {
-            val results = applePodcastRepository.search(searchTerm)
-            _searchState.tryEmit(results)
+            try {
+                val results = applePodcastRepository.search(searchTerm)
+                _searchState.tryEmit(results)
+            } catch (e: Exception) {
+                uiNotifier.post("Could not search (do you have internet?)")
+                Log.e("ApplePodcastViewModel", "Could not execute search: $e")
+            }
         }
     }
 }
