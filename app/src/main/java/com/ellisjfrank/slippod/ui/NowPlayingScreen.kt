@@ -5,15 +5,23 @@ import androidx.annotation.OptIn
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
@@ -22,6 +30,7 @@ import androidx.media3.ui.compose.material3.indicator.PositionAndDurationText
 import androidx.media3.ui.compose.material3.indicator.ProgressSlider
 import androidx.navigation3.runtime.NavKey
 import com.ellisjfrank.slippod.data.SlipMediaControllerVM
+import com.ellisjfrank.slippod.ui.commonui.AutoScrollingListText
 import com.ellisjfrank.slippod.ui.commonui.DPadMediaController
 import com.ellisjfrank.slippod.ui.commonui.ListRow
 import com.ellisjfrank.slippod.ui.commonui.ListScreen
@@ -53,7 +62,7 @@ fun NowPlaying(
                     horizontalArrangement = Arrangement.Center,
                     modifier = Modifier
                         .padding(
-                            horizontal = 50.dp
+                            horizontal = 60.dp
                         )
                 ) {
                     val artworkBmp = mediaController.mediaMetadata.artworkData
@@ -69,16 +78,33 @@ fun NowPlaying(
                     )
                 }
 
-                ListRow() {
-                    val title = mediaController.mediaMetadata.title?.toString()
-                        ?: return@ListRow
-                    ListText(title)
-                }
+                val title = mediaController.mediaMetadata.title?.toString().orEmpty()
+
+                AutoScrollingListText(
+                    title,
+                    fontSize = 14.sp,
+                    modifier = Modifier
+                        .padding(horizontal = 19.dp)
+                )
+
+//                Row(
+//                    horizontalArrangement = Arrangement.Center,
+//                    modifier = Modifier
+//                        .fillMaxWidth()
+//                        .padding(horizontal = 19.dp),
+//                ) {
+//                    val title = mediaController.mediaMetadata.title?.toString()
+//                        ?: return@Row
+//                    Text(
+//                        title,
+//                        fontSize = 12.sp,
+//                        textAlign = TextAlign.Center,
+//                    )
+//                }
 
                 ListRow(
                     horizontalArrangement = Arrangement.Center,
-                    modifier = Modifier
-                        .padding(vertical = 0.dp)
+                    contentPadding = PaddingValues(0.dp)
                 ) {
                     PlayPauseButton(
                         mediaController,

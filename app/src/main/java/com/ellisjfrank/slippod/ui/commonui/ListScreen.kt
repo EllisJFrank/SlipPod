@@ -1,10 +1,13 @@
 package com.ellisjfrank.slippod.ui.commonui
 
 import android.view.KeyEvent
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,16 +28,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 
@@ -58,6 +65,7 @@ fun ListScreen(header: String, modifier: Modifier = Modifier, content: @Composab
 @Composable
 fun Header(text: String) {
     ListRow(
+        horizontalArrangement = Arrangement.Center,
         modifier = Modifier
             .background(color = MaterialTheme.colorScheme.primary)
             .systemBarsPadding()
@@ -235,5 +243,40 @@ fun ListRow(
             .padding(contentPadding)
     ) {
         content()
+    }
+}
+
+@Composable
+fun AutoScrollingListText(text: String, modifier: Modifier = Modifier, fontSize: TextUnit = TextUnit.Unspecified) {
+    val scrollState = rememberScrollState()
+
+    LaunchedEffect(text) {
+        while (true) {
+            delay(1500)
+            scrollState.scrollTo(0)
+            scrollState.animateScrollTo(
+                scrollState.maxValue,
+                animationSpec = tween(
+                    durationMillis = 5000,
+                    easing = LinearEasing,
+                )
+            )
+            delay(1500)
+        }
+    }
+
+    Row(
+        modifier = modifier
+            .horizontalScroll(scrollState),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            text,
+            fontSize = fontSize,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Clip
+        )
     }
 }
