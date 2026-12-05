@@ -176,9 +176,13 @@ class MainActivity : ComponentActivity() {
         )
     }
 
-    override fun onDestroy() {
+    override fun onStop() {
         slipMediaControllerRepo.shutdown()
 
+        super.onStop()
+    }
+
+    override fun onDestroy() {
         super.onDestroy()
     }
 

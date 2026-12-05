@@ -42,7 +42,7 @@ import java.util.concurrent.Executor
 class AudioPlayerService: MediaSessionService() {
     var mediaSession: MediaSession? = null
     var positionSavingJob: Job? = null
-
+    
     @Inject lateinit var recentlyPlayedRepository: RecentlyPlayedRepository
 
     override fun onCreate() {
@@ -77,10 +77,8 @@ class AudioPlayerService: MediaSessionService() {
     }
 
     override fun onDestroy() {
-        mediaSession?.run {
-            player.release()
-            release()
-        }
+        mediaSession?.player?.release()
+        mediaSession?.release()
 
         mediaSession = null
 
