@@ -42,7 +42,7 @@ import java.util.concurrent.Executor
 class AudioPlayerService: MediaSessionService() {
     var mediaSession: MediaSession? = null
     var positionSavingJob: Job? = null
-    
+
     @Inject lateinit var recentlyPlayedRepository: RecentlyPlayedRepository
 
     override fun onCreate() {
@@ -53,15 +53,20 @@ class AudioPlayerService: MediaSessionService() {
 
         // TODO: fix the spaghetti
         // This launches a coroutine that listens to player events
-        // If the media session starts playing
+        // If the media session has started playing, it launches the position saving job,
+        // Otherwise, it cancels it
         CoroutineScope(Dispatchers.Main).launch {
-            mediaSession?.player?.listenTo(Player.EVENT_PLAYBACK_STATE_CHANGED) { event ->
+            mediaSession?.player?.listenTo(Player.EVENT_IS_PLAYING_CHANGED) {
+                Log.d(this::class.simpleName, "Listener received playback state changed event")
                 if (mediaSession?.player?.isPlaying ?: false) {
+                    Log.d(this::class.simpleName, "Starting/restarting position saving job")
                     positionSavingJob?.cancel()
                     positionSavingJob = CoroutineScope(Dispatchers.Main).launch {
                         positionSavingJob()
                     }
+                    Log.d(this::class.simpleName, "Launched position saving job")
                 } else {
+                    Log.d(this::class.simpleName, "Cancelling position saving job")
                     positionSavingJob?.cancel()
                 }
             }
