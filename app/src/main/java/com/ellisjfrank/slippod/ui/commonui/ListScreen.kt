@@ -252,8 +252,8 @@ fun AutoScrollingListText(text: String, modifier: Modifier = Modifier, fontSize:
 
     LaunchedEffect(text) {
         while (true) {
-            delay(1500)
             scrollState.scrollTo(0)
+            delay(1500)
             scrollState.animateScrollTo(
                 scrollState.maxValue,
                 animationSpec = tween(
