@@ -52,6 +52,8 @@ fun SearchForPodcast(
             }
         )
 
+        // TODO: add loading indicator
+
         val searchResults by applePodcastViewModel.searchState.collectAsStateWithLifecycle()
 
         LazyColumn() {
