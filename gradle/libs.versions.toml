@@ -1,35 +1,40 @@
 [versions]
 agp = "9.5.2"
-coreKtx = "1.10.1"
+coreKtx = "1.19.1"
 datastorePreferences = "1.3.0"
 hiltAndroidCompiler = "2.60.1"
+hiltExt = "1.4.0"
+hiltWork = "1.4.0"
 junit = "4.13.2"
-junitVersion = "1.1.5"
-espressoCore = "3.5.1"
+junitVersion = "1.3.0"
+espressoCore = "3.7.0"
 kotlinxSerializationJson = "1.13.0"
-lifecycleRuntimeKtx = "2.6.1"
-activityCompose = "1.8.0"
-kotlin = "2.4.0"
-composeBom = "2026.02.01"
+lifecycleRuntimeKtx = "2.11.1"
+activityCompose = "1.13.0"
+kotlin = "2.4.21"
+composeBom = "2026.12.00"
 media3UiCompose = "1.11.1"
 nav3Core = "1.2.2"
-lifecycleViewmodelNav3 = "2.12.0-alpha06"
-kotlinSerialization = "2.2.21"
-kotlinxSerializationCore = "1.9.0"
+lifecycleViewmodelNav3 = "2.12.0-alpha07"
+kotlinSerialization = "2.4.21"
+kotlinxSerializationCore = "1.13.0"
 material3AdaptiveNav3 = "1.4.0-alpha03"
 room3Runtime = "3.0.3"
 rssparser = "6.2.0"
-ui = "1.12.0"
+ui = "1.13.1"
 junitKtx = "1.3.0"
-runtime = "1.13.0"
+runtime = "1.13.1"
 media3Session = "1.11.1"
 transportRuntime = "5.0.0"
 datastoreCore = "1.3.0"
+workRuntimeKtx = "2.12.0"
+ui-test-junit4 = "1.3.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 androidx-datastore = { module = "androidx.datastore:datastore", version.ref = "datastorePreferences" }
 androidx-datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastorePreferences" }
+androidx-hilt-work = { module = "androidx.hilt:hilt-work", version.ref = "hiltWork" }
 androidx-media3-common = { module = "androidx.media3:media3-common", version.ref = "media3UiCompose" }
 androidx-media3-exoplayer = { module = "androidx.media3:media3-exoplayer", version.ref = "media3UiCompose" }
 androidx-media3-inspector = { module = "androidx.media3:media3-inspector", version.ref = "media3UiCompose" }
@@ -38,8 +43,10 @@ androidx-media3-ui-compose = { module = "androidx.media3:media3-ui-compose", ver
 androidx-media3-ui-compose-material3 = { module = "androidx.media3:media3-ui-compose-material3", version.ref = "media3UiCompose" }
 androidx-room3-compiler = { module = "androidx.room3:room3-compiler", version.ref = "room3Runtime" }
 androidx-room3-runtime = { module = "androidx.room3:room3-runtime", version.ref = "room3Runtime" }
+androidx-work-runtime-ktx = { module = "androidx.work:work-runtime-ktx", version.ref = "workRuntimeKtx" }
 hilt-android = { module = "com.google.dagger:hilt-android", version.ref = "hiltAndroidCompiler" }
 hilt-android-compiler = { module = "com.google.dagger:hilt-android-compiler", version.ref = "hiltAndroidCompiler" }
+hilt-ext-compiler = { group = "androidx.hilt", name = "hilt-compiler", version.ref = "hiltExt" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }
 androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }
@@ -51,7 +58,7 @@ androidx-compose-ui-graphics = { group = "androidx.compose.ui", name = "ui-graph
 androidx-compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling" }
 androidx-compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
 androidx-compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest" }
-androidx-compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
+androidx-compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4", version.ref = "ui-test-junit4" }
 androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3" }
 # Core Navigation 3 libraries
 androidx-navigation3-runtime = { module = "androidx.navigation3:navigation3-runtime", version.ref = "nav3Core" }

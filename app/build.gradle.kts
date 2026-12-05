@@ -9,7 +9,9 @@ plugins {
 android {
     namespace = "com.ellisjfrank.slippod"
     compileSdk {
-        version = release(37)
+        version = release(37) {
+            minorApiLevel = 2
+        }
     }
 
     defaultConfig {
@@ -76,6 +78,10 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.hilt.android)
     ksp(libs.hilt.android.compiler)
+    ksp(libs.hilt.ext.compiler)
     implementation(libs.androidx.media3.inspector)
     implementation(libs.androidx.media3.inspector.frame)
+    implementation(libs.androidx.work.runtime.ktx)
+    implementation(libs.androidx.hilt.work)
+
 }

@@ -8,6 +8,8 @@ import androidx.datastore.core.Serializer
 import androidx.datastore.dataStore
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.WorkManager
 import com.ellisjfrank.slippod.ui.UiNotifier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -31,11 +33,15 @@ import kotlinx.coroutines.runBlocking
 
 @Serializable
 data class AppSettings(
-    val storageDirectory: String?
+    val storageDirectory: String?,
+    val downloadInBackground: Boolean,
+    val numberOfEpisodesToDownload: Int,
 ) {
     companion object {
         val default = AppSettings(
-            storageDirectory = null
+            storageDirectory = null,
+            downloadInBackground = true,
+            numberOfEpisodesToDownload = 20,
         )
     }
 
@@ -90,6 +96,19 @@ class AppSettingsRepository @Inject constructor(@ApplicationContext val context:
             appSettings.copy(storageDirectory = newDir)
         }
     }
+
+    suspend fun setDownloadInBackground(
+        newValue: Boolean
+    ) {
+        if (newValue == false) {
+            BackgroundDownloader.stopBackgroundDownloader(context)
+        } else {
+            BackgroundDownloader.startBackgroundDownloader(context)
+        }
+        context.settingsDataStore.updateData { appSettings ->
+            appSettings.copy(downloadInBackground = newValue)
+        }
+    }
 }
 
 @HiltViewModel
@@ -114,6 +133,17 @@ class AppSettingsViewModel @Inject constructor(
             } catch (e: Exception) {
                 uiNotifier.post("Could not set storage directory")
                 Log.e("AppSettingsViewModel", "Could not set storage directory: $e")
+            }
+        }
+    }
+
+    fun setDownloadInBackground(newValue: Boolean) {
+        viewModelScope.launch {
+            try {
+                appSettingsRepository.setDownloadInBackground(newValue)
+            } catch (e: Exception) {
+                uiNotifier.post("Could not set download in background")
+                Log.e(this::class.simpleName, "could not set download in background: $e")
             }
         }
     }

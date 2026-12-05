@@ -1,13 +1,11 @@
 package com.ellisjfrank.slippod.data
 
-import android.app.Application
 import android.content.Context
 import android.util.Log
 import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.Serializer
 import androidx.datastore.dataStore
-import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import com.ellisjfrank.slippod.ui.UiNotifier
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -69,6 +67,9 @@ class PodcastsRepository @Inject constructor(
     @ApplicationContext val context: Context,
     val fileStorageRepository: FileStorageRepository,
 ) {
+    // Map of podcast URLs to their repository
+    val podcastRepositoriesCache: MutableMap<String, PodcastRepository> = mutableMapOf()
+
     class PodcastAlreadyAddedException(
         message: String? = null,
         cause: Throwable? = null,
@@ -114,11 +115,27 @@ class PodcastsRepository @Inject constructor(
         val podcasts = mutableMapOf<String, PodcastRepository>()
 
         for (url in getSubscribedPodcastsUrls()) {
-            val podcast = PodcastRepository(url, fileStorageRepository, context)
+            val podcast = getPodcastRepository(url)
             podcasts[url] = podcast
         }
 
         return podcasts
+    }
+
+    suspend fun getPodcastRepository(url: String): PodcastRepository {
+        if (!getSubscribedPodcastsUrls().contains(url)) {
+            throw IllegalArgumentException("no subscribed podcasts with url: $url")
+        }
+
+        val cachedPodcastRepository = podcastRepositoriesCache[url]
+        if (cachedPodcastRepository != null) {
+            return cachedPodcastRepository
+        }
+
+        val podcastRepository = PodcastRepository(url, fileStorageRepository, context)
+        podcastRepositoriesCache[url] = podcastRepository
+
+        return podcastRepositoriesCache[url]!!
     }
 
     suspend fun getSubscribedPodcastsUrls(): List<String> {

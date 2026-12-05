@@ -1,18 +1,29 @@
 package com.ellisjfrank.slippod
 
 import android.app.Application
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Context
+import android.os.Build
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.hilt.work.HiltWorkerFactory
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
+import androidx.work.Configuration
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.WorkManager
+import com.ellisjfrank.slippod.data.AppSettingsRepository
+import com.ellisjfrank.slippod.data.BackgroundDownloader
 import com.ellisjfrank.slippod.data.SlipMediaControllerRepo
+import com.ellisjfrank.slippod.data.backgroundDownloaderWork
 import com.ellisjfrank.slippod.player.SleepTimer
 import com.ellisjfrank.slippod.player.AudioPlayerService
 import com.ellisjfrank.slippod.ui.AddPodcast
@@ -53,23 +64,52 @@ import com.ellisjfrank.slippod.ui.Subscriptions
 import com.ellisjfrank.slippod.ui.SubscriptionsScreen
 import com.ellisjfrank.slippod.ui.theme.SlipPodTheme
 import com.google.common.util.concurrent.MoreExecutors
+import dagger.hilt.EntryPoint
+import dagger.hilt.EntryPoints
+import dagger.hilt.InstallIn
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.HiltAndroidApp
+import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.launch
+import java.io.File
 import javax.inject.Inject
 
 @HiltAndroidApp
-class SlipPod: Application() {
+class SlipPod: Application(), Configuration.Provider {
+//    @Inject lateinit var workerFactory: HiltWorkerFactory
+
+    @EntryPoint
+    @InstallIn(SingletonComponent::class)
+    interface HiltWorkerFactoryEntryPoint {
+        fun workerFactory(): HiltWorkerFactory
+    }
+
+    override val workManagerConfiguration: Configuration =
+        Configuration.Builder()
+            .setWorkerFactory(EntryPoints.get(this, HiltWorkerFactoryEntryPoint::class.java).workerFactory())
+            .build()
+
 
 }
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     @Inject lateinit var slipMediaControllerRepo: SlipMediaControllerRepo
+    @Inject lateinit var appSettingsRepository: AppSettingsRepository
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val context: Context = this
+
+        createNotificationChannel()
+
+        CoroutineScope(Dispatchers.IO).launch {
+            startBackgroundDownloaderIfSet()
+        }
 
         setContent {
             SlipPodTheme {
@@ -141,4 +181,28 @@ class MainActivity : ComponentActivity() {
 
         super.onDestroy()
     }
+
+    fun createNotificationChannel() {
+        val name = "SlipPod"
+        val descriptionText = "SlipPod Notification"
+        val importance = NotificationManager.IMPORTANCE_DEFAULT
+        val channel = NotificationChannel(CHANNEL_ID, name, importance).apply {
+            description = descriptionText
+        }
+
+        val notificationManager: NotificationManager =
+            this.getSystemService(NotificationManager::class.java) as NotificationManager
+        notificationManager.createNotificationChannel(channel)
+    }
+
+    suspend fun startBackgroundDownloaderIfSet() {
+        val settings = appSettingsRepository.appSettingsFlow().firstOrNull()
+            ?: throw IllegalStateException("could not get app settings")
+
+        if (settings.downloadInBackground) {
+            BackgroundDownloader.startBackgroundDownloader(this)
+        }
+    }
 }
+
+const val CHANNEL_ID = "slippodNotificationChannel"

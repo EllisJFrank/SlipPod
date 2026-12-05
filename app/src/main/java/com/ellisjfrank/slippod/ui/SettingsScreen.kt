@@ -4,15 +4,19 @@ import android.content.Context
 import android.text.format.DateUtils
 import android.text.format.Formatter
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -35,13 +39,30 @@ import kotlinx.serialization.Serializable
 data object SettingsScreen: NavKey
 
 @Composable
-fun Settings(backStack: NavBackStack<NavKey>) {
+fun Settings(
+    backStack: NavBackStack<NavKey>,
+    appSettingsVM: AppSettingsViewModel = viewModel()
+) {
+    val appSettings by appSettingsVM.appSettings.collectAsStateWithLifecycle()
+
     ListScreen("Settings") {
         ListButton("Storage") {
             backStack.add(StorageScreen)
         }
         ListButton("Sleep Timer") {
             backStack.add(SleepTimerScreen)
+        }
+
+        val downloadInBackground = appSettings.downloadInBackground
+        var isOnText = "Off"
+        if (downloadInBackground) {
+            isOnText = "On"
+        }
+
+        Row {
+            ListButton("Automatic Daily Downloads: $isOnText") {
+                appSettingsVM.setDownloadInBackground(!downloadInBackground)
+            }
         }
     }
 }

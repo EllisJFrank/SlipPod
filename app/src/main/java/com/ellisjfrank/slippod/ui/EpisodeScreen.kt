@@ -58,8 +58,10 @@ fun Episode(
                 mediaControllerVM.play()
             }
 
-            ListButton("Download") {
-                podcastViewModel.downloadEpisode(episodeIndex)
+            if (episodeState.downloadState == EpisodeDownloadState.NOT_DOWNLOADED) {
+                ListButton("Download") {
+                    podcastViewModel.downloadEpisode(episodeIndex)
+                }
             }
 
             if (episodeState.downloadState == EpisodeDownloadState.DOWNLOADING) {
