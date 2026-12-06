@@ -23,9 +23,13 @@ fun Subscriptions(
 ) {
     val podcastsState by podcastsViewModel.podcastsState.collectAsStateWithLifecycle()
 
+    // TODO: Might be better to do this in the repository when subscriptions are added
+    val subscriptionsSorted = podcastsState.subscribedPodcasts.values.toList().sortedBy { it.podcastState.value?.rssChannel?.title }
+
+
     ListScreen("Subscriptions") {
         LazyColumn() {
-            items(items = podcastsState.subscribedPodcasts.values.toList()) { podcastViewModel ->
+            items(items = subscriptionsSorted) { podcastViewModel ->
                 val podcastState by podcastViewModel.podcastState.collectAsStateWithLifecycle()
                 ListButton(podcastState?.rssChannel?.title.orEmpty()) {
                     backStack.add(PodcastScreen(podcastState?.url.orEmpty()))
