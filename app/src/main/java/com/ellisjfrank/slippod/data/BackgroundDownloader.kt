@@ -76,6 +76,7 @@ class BackgroundDownloader @AssistedInject constructor(
             try {
                 for (podcast in subscribedPodcasts.values) {
                     Log.d(this::class.simpleName, "Downloading episodes for: ${podcast.rssChannel.title}")
+                    podcast.updateRssChannel()
 
                     for (episodeIndex in podcast.rssChannel.items.indices) {
                         if (episodeIndex > episodesToDownload) {
