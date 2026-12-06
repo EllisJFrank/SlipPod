@@ -13,6 +13,7 @@ import com.ellisjfrank.slippod.data.ApplePodcastViewModel
 import com.ellisjfrank.slippod.data.PodcastsViewModel
 import com.ellisjfrank.slippod.ui.commonui.ListButton
 import com.ellisjfrank.slippod.ui.commonui.ListScreen
+import com.ellisjfrank.slippod.ui.commonui.ListText
 import com.ellisjfrank.slippod.ui.commonui.ListTextField
 import kotlinx.serialization.Serializable
 
@@ -54,10 +55,15 @@ fun SearchForPodcast(
 
         // TODO: add loading indicator
 
-        val searchResults by applePodcastViewModel.searchState.collectAsStateWithLifecycle()
+        val searchState by applePodcastViewModel.searchState.collectAsStateWithLifecycle()
+
+        if (searchState.isLoading) {
+            ListText("Loading...")
+            return@ListScreen
+        }
 
         LazyColumn() {
-            items(searchResults) { result ->
+            items(searchState.results) { result ->
                 ListButton(result.name) {
                     podcastsViewModel.subscribe(result.url)
                 }

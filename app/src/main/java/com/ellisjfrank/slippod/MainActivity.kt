@@ -135,7 +135,7 @@ class MainActivity : ComponentActivity() {
                         }
                         entry<SearchForPodcastScreen> { SearchForPodcast() }
                         entry<ReallyUnsubscribeScreen> { key ->
-                            ReallyUnsubscribe(key.podcastUrl, backStack, context)
+                            ReallyUnsubscribe(key.podcastUrl, backStack)
                         }
                         entry<DescriptionScreen> { key ->
                             Description(key.podcastUrl)

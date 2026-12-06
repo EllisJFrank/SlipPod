@@ -17,6 +17,7 @@ import com.ellisjfrank.slippod.data.PodcastsViewModel
 import com.ellisjfrank.slippod.ui.commonui.EscapableListRow
 import com.ellisjfrank.slippod.ui.commonui.ListButton
 import com.ellisjfrank.slippod.ui.commonui.ListScreen
+import com.ellisjfrank.slippod.ui.commonui.ListText
 import com.ellisjfrank.slippod.ui.commonui.ListTextScrollable
 import kotlinx.serialization.Serializable
 
@@ -34,13 +35,18 @@ fun Podcast(
     val podcastViewModel = remember { podcastsState.subscribedPodcasts[podcastUrl] } ?: return
     val podcastState by podcastViewModel.podcastState.collectAsStateWithLifecycle()
 
-    ListScreen(podcastState?.rssChannel?.title.orEmpty()) {
+    ListScreen(podcastState.rssChannel?.title.orEmpty()) {
+        if (podcastState.isLoading) {
+            ListText("Loading...")
+            return@ListScreen
+        }
+
         ListButton("Description") {
-            backStack.add(DescriptionScreen(podcastState?.url.orEmpty()))
+            backStack.add(DescriptionScreen(podcastState.url.orEmpty()))
         }
 
         ListButton("Unsubscribe") {
-            backStack.add(ReallyUnsubscribeScreen(podcastState?.url.orEmpty()))
+            backStack.add(ReallyUnsubscribeScreen(podcastState.url.orEmpty()))
         }
 
         ListButton("Refresh") {
@@ -51,11 +57,11 @@ fun Podcast(
             LazyColumn(
                 modifier = Modifier.focusRequester(focusRequester)
             ) {
-                items(podcastState?.rssChannel?.items.orEmpty().size) { index ->
-                    val episode = podcastState?.rssChannel?.items[index]
+                items(podcastState.rssChannel?.items.orEmpty().size) { index ->
+                    val episode = podcastState.rssChannel?.items[index]
 
                     ListButton(episode?.title.orEmpty()) {
-                        backStack.add(EpisodeScreen(podcastState?.url.orEmpty(), index))
+                        backStack.add(EpisodeScreen(podcastState.url.orEmpty(), index))
                     }
                 }
             }
@@ -70,7 +76,6 @@ data class ReallyUnsubscribeScreen(var podcastUrl: String): NavKey
 fun ReallyUnsubscribe(
     podcastUrl: String,
     backStack: NavBackStack<NavKey>,
-    context: Context,
     podcastsViewModel: PodcastsViewModel = viewModel()
 ) {
     ListScreen("Really unsubscribe?") {
@@ -97,9 +102,9 @@ fun Description(
     val podcastViewModel = podcastsState.subscribedPodcasts[url] ?: return
     val podcastState by podcastViewModel.podcastState.collectAsStateWithLifecycle()
 
-    ListScreen(podcastState?.rssChannel?.title.orEmpty()) {
+    ListScreen(podcastState.rssChannel?.title.orEmpty()) {
         val description = podcastState
-            ?.rssChannel
+            .rssChannel
             ?.description
             .orEmpty()
             // TODO: actually parse the HTML

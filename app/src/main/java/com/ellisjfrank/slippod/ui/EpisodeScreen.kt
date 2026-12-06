@@ -31,12 +31,16 @@ fun Episode(
     val podcastsState by podcastsViewModel.podcastsState.collectAsStateWithLifecycle()
     val podcastViewModel = remember { podcastsState.subscribedPodcasts[podcastUrl] } ?: return
     val podcastState by podcastViewModel.podcastState.collectAsStateWithLifecycle()
-    val episode = podcastState?.rssChannel?.items[episodeIndex]
+    val episode = podcastState.rssChannel?.items[episodeIndex]
 
     val episodeStateFlow = remember { podcastViewModel.getEpisodeState(episodeIndex) }
     val episodeState by episodeStateFlow.collectAsStateWithLifecycle()
 
     ListScreen(episode?.title.orEmpty()) {
+        if (episodeState.isLoading) {
+            ListText("Loading...")
+            return@ListScreen
+        }
 
         if (episodeState.downloadState == EpisodeDownloadState.DOWNLOADED) {
             ListButton("Play") {
