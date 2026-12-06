@@ -2,18 +2,15 @@ package com.ellisjfrank.slippod.ui
 
 import android.content.Context
 import android.text.format.Formatter
-import androidx.media3.session.MediaController
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.media3.common.MediaItem
 import androidx.navigation3.runtime.NavKey
 import com.ellisjfrank.slippod.data.EpisodeDownloadState
 import com.ellisjfrank.slippod.data.PodcastsViewModel
-import com.ellisjfrank.slippod.data.RecentlyPlayedViewModel
 import com.ellisjfrank.slippod.data.SlipMediaControllerVM
 import com.ellisjfrank.slippod.ui.commonui.ListButton
 import com.ellisjfrank.slippod.ui.commonui.ListScreen

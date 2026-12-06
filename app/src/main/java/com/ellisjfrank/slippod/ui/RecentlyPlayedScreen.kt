@@ -7,15 +7,11 @@ import androidx.compose.runtime.getValue
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.media3.common.MediaItem
-import androidx.media3.common.MediaMetadata
-import androidx.media3.session.MediaController
 import androidx.navigation3.runtime.NavKey
 import com.ellisjfrank.slippod.data.RecentlyPlayedViewModel
 import com.ellisjfrank.slippod.data.SlipMediaControllerVM
 import com.ellisjfrank.slippod.ui.commonui.ListButton
 import com.ellisjfrank.slippod.ui.commonui.ListScreen
-import com.ellisjfrank.slippod.ui.commonui.ListText
 import kotlinx.serialization.Serializable
 
 @Serializable

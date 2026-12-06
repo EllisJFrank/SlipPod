@@ -8,7 +8,6 @@ import androidx.datastore.core.Serializer
 import androidx.datastore.dataStore
 import androidx.lifecycle.ViewModel
 import androidx.media3.common.Player
-import com.ellisjfrank.slippod.ui.UiNotifier
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
@@ -21,8 +20,6 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.InputStream
 import java.io.OutputStream
-import java.time.format.DateTimeFormatter
-import java.util.logging.Formatter
 import javax.inject.Inject
 import javax.inject.Singleton
 

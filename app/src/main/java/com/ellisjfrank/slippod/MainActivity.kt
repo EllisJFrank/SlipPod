@@ -5,16 +5,10 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Context
-import android.os.Build
 import android.os.Bundle
-import android.util.Log
-import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsAnimationControllerCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
@@ -22,14 +16,11 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import androidx.work.Configuration
-import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.WorkManager
 import com.ellisjfrank.slippod.data.AppSettingsRepository
 import com.ellisjfrank.slippod.data.BackgroundDownloader
 import com.ellisjfrank.slippod.data.SlipMediaControllerRepo
-import com.ellisjfrank.slippod.data.backgroundDownloaderWork
-import com.ellisjfrank.slippod.player.SleepTimer
 import com.ellisjfrank.slippod.player.AudioPlayerService
+import com.ellisjfrank.slippod.player.SleepTimer
 import com.ellisjfrank.slippod.ui.AddPodcast
 import com.ellisjfrank.slippod.ui.AddPodcastScreen
 import com.ellisjfrank.slippod.ui.ClearStorage
@@ -78,7 +69,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
-import java.io.File
 import javax.inject.Inject
 
 @HiltAndroidApp

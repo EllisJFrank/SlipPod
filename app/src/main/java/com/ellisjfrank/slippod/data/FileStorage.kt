@@ -1,13 +1,9 @@
 package com.ellisjfrank.slippod.data
 
-import android.content.Context
 import android.util.Log
 import androidx.lifecycle.ViewModel
-import androidx.work.Worker
-import androidx.work.WorkerParameters
 import com.ellisjfrank.slippod.ui.UiNotifier
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -22,11 +18,9 @@ import kotlinx.serialization.Serializable
 import java.io.File
 import java.io.InputStream
 import java.nio.charset.Charset
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlin.collections.orEmpty
-import java.util.concurrent.atomic.AtomicBoolean
-import kotlin.io.deleteRecursively
 import kotlin.io.path.ExperimentalPathApi
 import kotlin.io.path.copyToRecursively
 

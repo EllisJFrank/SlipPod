@@ -23,8 +23,6 @@ import okhttp3.Request
 import okhttp3.Response
 import okio.IOException
 import java.security.MessageDigest
-import javax.inject.Inject
-import kotlin.text.orEmpty
 
 class PodcastDataSource (
     private val podcastUrl: String,

@@ -2,7 +2,6 @@ package com.ellisjfrank.slippod.ui.commonui
 
 import android.util.Log
 import android.view.KeyEvent
-import androidx.media3.session.MediaController
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
@@ -10,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.media3.session.MediaController
 
 @Composable
 fun DPadMediaController(mediaController: MediaController?, modifier: Modifier = Modifier, content: @Composable () -> Unit) {

@@ -1,42 +1,21 @@
 package com.ellisjfrank.slippod.player
 
-import android.content.Intent
-import android.content.ServiceConnection
 import android.util.Log
-import androidx.annotation.OptIn
-import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.listenTo
-import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.session.MediaController
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
-import androidx.room3.ColumnInfo
-import androidx.room3.Dao
-import androidx.room3.Delete
-import androidx.room3.Entity
-import androidx.room3.Insert
-import androidx.room3.PrimaryKey
-import androidx.room3.Query
-import com.ellisjfrank.slippod.data.RecentlyPlayedItem
 import com.ellisjfrank.slippod.data.RecentlyPlayedRepository
-import com.ellisjfrank.slippod.data.RecentlyPlayedViewModel
 import dagger.hilt.android.AndroidEntryPoint
-import dagger.hilt.android.qualifiers.ApplicationContext
 import jakarta.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
-import java.util.concurrent.Executor
 
 @AndroidEntryPoint
 class AudioPlayerService: MediaSessionService() {
