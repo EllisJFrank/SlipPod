@@ -9,9 +9,12 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.IconButtonColors
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
@@ -79,27 +82,18 @@ fun NowPlaying(
                         .padding(horizontal = 19.dp)
                 )
 
-//                Row(
-//                    horizontalArrangement = Arrangement.Center,
-//                    modifier = Modifier
-//                        .fillMaxWidth()
-//                        .padding(horizontal = 19.dp),
-//                ) {
-//                    val title = mediaController.mediaMetadata.title?.toString()
-//                        ?: return@Row
-//                    Text(
-//                        title,
-//                        fontSize = 12.sp,
-//                        textAlign = TextAlign.Center,
-//                    )
-//                }
-
                 ListRow(
                     horizontalArrangement = Arrangement.Center,
                     contentPadding = PaddingValues(0.dp)
                 ) {
                     PlayPauseButton(
                         mediaController,
+                        colors = IconButtonColors(
+                            containerColor = Color.Unspecified,
+                            disabledContentColor = MaterialTheme.colorScheme.onBackground,
+                            disabledContainerColor = Color.Unspecified,
+                            contentColor = MaterialTheme.colorScheme.primary
+                        ),
                         modifier = Modifier
                             .padding(0.dp)
                     )
@@ -107,7 +101,10 @@ fun NowPlaying(
                 ListRow(
                     horizontalArrangement = Arrangement.Center
                 ) {
-                    PositionAndDurationText(mediaController)
+                    PositionAndDurationText(
+                        mediaController,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
                 }
                 ListRow(
                     modifier = Modifier

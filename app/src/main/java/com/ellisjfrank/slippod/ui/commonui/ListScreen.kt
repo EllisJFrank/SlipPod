@@ -327,6 +327,7 @@ fun AutoScrollingListText(text: String, modifier: Modifier = Modifier, fontSize:
     ) {
         Text(
             text,
+            color = MaterialTheme.colorScheme.onBackground,
             fontSize = fontSize,
             maxLines = 1,
             softWrap = false,
