@@ -1,5 +1,6 @@
 package com.ellisjfrank.slippod.ui.commonui
 
+import android.util.Log
 import android.view.KeyEvent
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -30,12 +31,17 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -45,6 +51,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+val defaultPaddingValues = PaddingValues(horizontal = 7.dp, vertical = 4.dp)
 
 @Composable
 fun ListScreen(header: String, modifier: Modifier = Modifier, content: @Composable () -> Unit,) {
@@ -93,17 +100,27 @@ fun HeaderPreview() {
 @Composable
 fun EscapableListRow(
     modifier: Modifier = Modifier,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 7.dp, vertical = 4.dp),
+    contentPadding: PaddingValues = defaultPaddingValues,
     content: @Composable (focusRequester: FocusRequester) -> Unit)
 {
     val focusRequester = remember { FocusRequester() }
+    val focusColor = MaterialTheme.colorScheme.secondaryFixedDim
+    var color by remember { mutableStateOf(Color.Unspecified) }
 
-    ListRow(
+    ListRow (
         contentPadding = contentPadding,
         modifier = modifier
+            .onFocusChanged {
+                if (it.isFocused) {
+                    color = focusColor
+                } else {
+                    color = Color.Unspecified
+                }
+            }
             .clickable() {
                 focusRequester.requestFocus()
             }
+            .background(color)
             .onKeyEvent { keyEvent ->
                 if (keyEvent.nativeKeyEvent.action != KeyEvent.ACTION_DOWN) {
                     return@onKeyEvent false
@@ -130,14 +147,36 @@ fun EscapableListRow(
 }
 
 @Composable
-fun ListButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    ListRow(modifier = modifier.clickable(onClick = onClick)) {
-        Text(
-            modifier = modifier
-                .fillMaxWidth(),
-            text = text
-        )
-    }
+fun ListButton(
+    text: String,
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = defaultPaddingValues,
+    onClick: () -> Unit
+) {
+    var backgroundColor by remember { mutableStateOf(Color.Unspecified) }
+    val focusedColor = MaterialTheme.colorScheme.secondaryFixedDim
+    val onBackground = MaterialTheme.colorScheme.onBackground
+    val onSecondary = MaterialTheme.colorScheme.onSecondaryFixed
+    var textColor by remember { mutableStateOf(onBackground ) }
+
+    ListText(
+        text,
+        color = textColor,
+        contentPadding = contentPadding,
+        modifier = modifier
+            .onFocusChanged { focusState ->
+                Log.d("ListScreen", "focus state changed")
+                if (focusState.isFocused) {
+                    backgroundColor = focusedColor
+                    textColor = onSecondary
+                } else {
+                    backgroundColor = Color.Unspecified
+                    textColor = onBackground
+                }
+            }
+            .clickable(onClick = onClick)
+            .background(backgroundColor)
+    )
 }
 
 @Composable
@@ -147,9 +186,22 @@ fun ListButtonPreview() {
 }
 
 @Composable
-fun ListText(text: String, modifier: Modifier = Modifier, fontSize: TextUnit = TextUnit.Unspecified) {
-    ListRow() {
-        Text(text, fontSize = fontSize, modifier = modifier)
+fun ListText(
+    text: String,
+    modifier: Modifier = Modifier,
+    fontSize: TextUnit = TextUnit.Unspecified,
+    contentPadding: PaddingValues = defaultPaddingValues,
+    color: Color = MaterialTheme.colorScheme.onBackground
+) {
+    ListRow(
+        contentPadding = contentPadding,
+        modifier = modifier,
+    ) {
+        Text(
+            text,
+            color = color,
+            fontSize = fontSize,
+        )
     }
 }
 
@@ -235,7 +287,7 @@ fun ListTextField(
 @Composable
 fun ListRow(
     modifier: Modifier = Modifier,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 7.dp, vertical = 4.dp),
+    contentPadding: PaddingValues = defaultPaddingValues,
     horizontalArrangement: Arrangement.Horizontal = Arrangement.Start,
     content: @Composable () -> Unit)
 {
