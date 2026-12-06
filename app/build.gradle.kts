@@ -83,5 +83,4 @@ dependencies {
     implementation(libs.androidx.media3.inspector.frame)
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.androidx.hilt.work)
-
 }

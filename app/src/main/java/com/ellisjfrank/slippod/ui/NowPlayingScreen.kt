@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -22,6 +23,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.material3.buttons.PlayPauseButton
+import androidx.media3.ui.compose.material3.indicator.BufferingIndicator
 import androidx.media3.ui.compose.material3.indicator.PositionAndDurationText
 import androidx.media3.ui.compose.material3.indicator.ProgressSlider
 import androidx.navigation3.runtime.NavKey
@@ -35,7 +37,9 @@ import kotlinx.serialization.Serializable
 @Serializable
 data object NowPlayingScreen: NavKey
 
-@OptIn(UnstableApi::class, ExperimentalMaterial3Api::class)
+@OptIn(UnstableApi::class, ExperimentalMaterial3Api::class,
+    ExperimentalMaterial3ExpressiveApi::class,
+)
 @Composable
 fun NowPlaying(
     mediaControllerVM: SlipMediaControllerVM = viewModel()
@@ -86,17 +90,22 @@ fun NowPlaying(
                     horizontalArrangement = Arrangement.Center,
                     contentPadding = PaddingValues(0.dp)
                 ) {
-                    PlayPauseButton(
-                        mediaController,
-                        colors = IconButtonColors(
-                            containerColor = Color.Unspecified,
-                            disabledContentColor = MaterialTheme.colorScheme.onBackground,
-                            disabledContainerColor = Color.Unspecified,
-                            contentColor = MaterialTheme.colorScheme.primary
-                        ),
-                        modifier = Modifier
-                            .padding(0.dp)
-                    )
+                    if (mediaController.isLoading) {
+                        BufferingIndicator(mediaController)
+                    } else {
+                        PlayPauseButton(
+                            mediaController,
+                            colors = IconButtonColors(
+                                containerColor = Color.Unspecified,
+                                disabledContentColor = MaterialTheme.colorScheme.onBackground,
+                                disabledContainerColor = Color.Unspecified,
+                                contentColor = MaterialTheme.colorScheme.primary
+                            ),
+                            modifier = Modifier
+                                .padding(0.dp)
+                        )
+                    }
+
                 }
                 ListRow(
                     horizontalArrangement = Arrangement.Center
