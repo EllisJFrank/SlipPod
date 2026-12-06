@@ -8,9 +8,13 @@ import android.content.Context
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
+import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsAnimationControllerCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
@@ -79,7 +83,6 @@ import javax.inject.Inject
 
 @HiltAndroidApp
 class SlipPod: Application(), Configuration.Provider {
-//    @Inject lateinit var workerFactory: HiltWorkerFactory
 
     @EntryPoint
     @InstallIn(SingletonComponent::class)
@@ -91,8 +94,6 @@ class SlipPod: Application(), Configuration.Provider {
         Configuration.Builder()
             .setWorkerFactory(EntryPoints.get(this, HiltWorkerFactoryEntryPoint::class.java).workerFactory())
             .build()
-
-
 }
 
 @AndroidEntryPoint
