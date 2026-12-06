@@ -12,6 +12,9 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.sp
@@ -56,10 +59,30 @@ fun Settings(
             isOnText = "On"
         }
 
-        Row {
-            ListButton("Automatic Daily Downloads: $isOnText") {
-                appSettingsVM.setDownloadInBackground(!downloadInBackground)
-            }
+        ListButton("Automatic Daily Downloads: $isOnText") {
+            appSettingsVM.setDownloadInBackground(!downloadInBackground)
+        }
+
+        val numberOfEpisodesToDownload = appSettings.numberOfEpisodesToDownload.toString()
+        var showTextField by remember { mutableStateOf(false) }
+
+        ListButton("Number of episodes to download: $numberOfEpisodesToDownload") {
+            showTextField = true
+        }
+
+        val textFieldState = rememberTextFieldState()
+
+        if (showTextField) {
+            ListTextField(
+                state = textFieldState,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                onKeyboardAction = { performDefaultAction ->
+                    val newValue = textFieldState.text.toString().toInt()
+                    appSettingsVM.setNumberOfEpisodesToDownload(newValue)
+                    showTextField = false
+                    performDefaultAction()
+                }
+            )
         }
     }
 }

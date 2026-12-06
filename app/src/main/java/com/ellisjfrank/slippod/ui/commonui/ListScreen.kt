@@ -219,12 +219,12 @@ fun ListTextField(
             lineLimits = lineLimits,
             keyboardOptions = keyboardOptions,
             onKeyboardAction = { performDefaultAction ->
+                escapableListRowFocusRequester.requestFocus()
                 if (onKeyboardAction != null) {
                     onKeyboardAction.onKeyboardAction(performDefaultAction)
                 } else {
                     performDefaultAction()
                 }
-                escapableListRowFocusRequester.requestFocus()
             },
             modifier = modifier.focusRequester(focusRequester)
         )

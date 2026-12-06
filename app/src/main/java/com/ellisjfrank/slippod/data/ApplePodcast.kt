@@ -69,20 +69,30 @@ class ApplePodcastRepository @Inject constructor() {
 }
 
 data class ApplePodcastResult(var name: String = "", var url: String = "")
+data class ApplePodcastSearchState(
+    val results: List<ApplePodcastResult> = listOf(),
+    val isLoading: Boolean = false,
+)
 
 @HiltViewModel
 class ApplePodcastViewModel @Inject constructor(
     val applePodcastRepository: ApplePodcastRepository,
     val uiNotifier: UiNotifier,
 ): ViewModel() {
-    private val _searchState = MutableStateFlow(listOf<ApplePodcastResult>())
+    private val _searchState = MutableStateFlow(ApplePodcastSearchState())
     val searchState = _searchState.asStateFlow()
 
     fun search(searchTerm: String) {
         CoroutineScope(Dispatchers.IO).launch {
             try {
+                _searchState.tryEmit(ApplePodcastSearchState(isLoading = true))
                 val results = applePodcastRepository.search(searchTerm)
-                _searchState.tryEmit(results)
+                _searchState.tryEmit(
+                    ApplePodcastSearchState(
+                        results,
+                        false
+                    )
+                )
             } catch (e: Exception) {
                 uiNotifier.post("Could not search (do you have internet?)")
                 Log.e("ApplePodcastViewModel", "Could not execute search: $e")

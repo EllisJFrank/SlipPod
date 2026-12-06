@@ -32,6 +32,7 @@ class BackgroundDownloader @AssistedInject constructor(
     @Assisted appContext: Context,
     @Assisted workerParams: WorkerParameters,
     val podcastsRepository: PodcastsRepository,
+    val appSettingsRepository: AppSettingsRepository,
 ): CoroutineWorker(appContext, workerParams) {
     val logTag = this::class.simpleName!!
 
@@ -70,12 +71,13 @@ class BackgroundDownloader @AssistedInject constructor(
 
             val subscribedPodcasts = podcastsRepository.getSubscribedPodcasts()
 
-            // TODO: make this a user settable setting in AppSettings
-            val episodesToDownload = 10
+            val episodesToDownload = appSettingsRepository.appSettingsFlow().firstOrNull()?.numberOfEpisodesToDownload
+                ?: 10
 
             try {
                 for (podcast in subscribedPodcasts.values) {
                     Log.d(this::class.simpleName, "Downloading episodes for: ${podcast.rssChannel.title}")
+                    podcast.updateRssChannel()
 
                     for (episodeIndex in podcast.rssChannel.items.indices) {
                         if (episodeIndex > episodesToDownload) {

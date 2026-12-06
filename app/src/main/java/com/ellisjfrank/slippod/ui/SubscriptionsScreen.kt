@@ -11,6 +11,7 @@ import androidx.navigation3.runtime.NavKey
 import com.ellisjfrank.slippod.data.PodcastsViewModel
 import com.ellisjfrank.slippod.ui.commonui.ListButton
 import com.ellisjfrank.slippod.ui.commonui.ListScreen
+import com.ellisjfrank.slippod.ui.commonui.ListText
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -28,6 +29,11 @@ fun Subscriptions(
 
 
     ListScreen("Subscriptions") {
+        if (podcastsState.isLoading) {
+            ListText("Loading...")
+            return@ListScreen
+        }
+
         LazyColumn() {
             items(items = subscriptionsSorted) { podcastViewModel ->
                 val podcastState by podcastViewModel.podcastState.collectAsStateWithLifecycle()

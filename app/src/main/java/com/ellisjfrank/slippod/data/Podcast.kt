@@ -308,9 +308,13 @@ class PodcastRepository private constructor(
         return when (fileState) {
             FileStorageRepository.FileState.EXISTS -> {
                 val fileUri = podcastDataSource.getEpisodeUriIfExists(episodeGuid)
-                EpisodeState(EpisodeDownloadState.DOWNLOADED, fileUri = fileUri)
+                EpisodeState(
+                    EpisodeDownloadState.DOWNLOADED,
+                    fileUri = fileUri,
+                    isLoading = false,
+                )
             }
-            else -> EpisodeState()
+            else -> EpisodeState(isLoading = false)
         }
     }
 }
@@ -319,6 +323,7 @@ data class EpisodeState(
     val downloadState: EpisodeDownloadState = EpisodeDownloadState.NOT_DOWNLOADED,
     val downloadProgress: EpisodeDownloadProgress = EpisodeDownloadProgress(),
     val fileUri: Uri? = null,
+    val isLoading: Boolean = true,
 )
 
 data class EpisodeDownloadProgress(var totalBytes: Int = 0, var totalBytesWritten: Int = 0)
@@ -346,15 +351,16 @@ class PodcastIdentifier private constructor(
 }
 
 data class PodcastState(
-    val rssChannel: RssChannel,
-    val url: String
+    val rssChannel: RssChannel? = null,
+    val url: String? = null,
+    val isLoading: Boolean = true,
 )
 
 class PodcastViewModel(
     private val podcastRepository: PodcastRepository,
     private val uiNotifier: UiNotifier,
 ): ViewModel() {
-    private val _podcastState = MutableStateFlow<PodcastState?>(null)
+    private val _podcastState = MutableStateFlow(PodcastState())
     val podcastState = _podcastState.asStateFlow()
 
     init {
@@ -364,10 +370,12 @@ class PodcastViewModel(
     }
 
     fun refresh() {
+        uiNotifier.post("Refreshing...")
         CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
             try {
                 podcastRepository.updateRssChannel()
                 updateState()
+                uiNotifier.post("Refreshed")
             } catch (e: Exception) {
                 uiNotifier.post("Could not refresh (do you have internet?)")
                 Log.e("PodcastViewModel", "could not update rss channel: $e")
@@ -406,6 +414,7 @@ class PodcastViewModel(
             PodcastState(
                 podcastRepository.rssChannel,
                 podcastRepository.url,
+                false,
             )
         )
     }
