@@ -62,6 +62,7 @@ dataStore(
     scope = CoroutineScope(Dispatchers.IO),
 )
 
+// TODO: rename all "Podcasts" classes to "Subscriptions" to avoid confusion between "Podcast" classes and "Podcasts" classes
 @Singleton
 class PodcastsRepository @Inject constructor(
     @ApplicationContext val context: Context,
@@ -144,7 +145,8 @@ class PodcastsRepository @Inject constructor(
 }
 
 class PodcastsState(
-    val subscribedPodcasts: Map<String, PodcastViewModel> = mapOf()
+    val subscribedPodcasts: Map<String, PodcastViewModel> = mapOf(),
+    val isLoading: Boolean = true,
 )
 
 @HiltViewModel
@@ -202,6 +204,6 @@ class PodcastsViewModel @Inject constructor(
             Log.e("PodcastsViewModel", "could not update state: $e")
         }
         
-        _podcastsState.emit(PodcastsState(subscribedPodcasts))
+        _podcastsState.emit(PodcastsState(subscribedPodcasts, false))
     }
 }

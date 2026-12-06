@@ -13,6 +13,7 @@ import com.ellisjfrank.slippod.data.ApplePodcastViewModel
 import com.ellisjfrank.slippod.data.PodcastsViewModel
 import com.ellisjfrank.slippod.ui.commonui.ListButton
 import com.ellisjfrank.slippod.ui.commonui.ListScreen
+import com.ellisjfrank.slippod.ui.commonui.ListText
 import com.ellisjfrank.slippod.ui.commonui.ListTextField
 import kotlinx.serialization.Serializable
 
@@ -22,15 +23,34 @@ data object AddPodcastScreen : NavKey
 @Composable
 fun AddPodcast(
     backStack: NavBackStack<NavKey>,
-    podcastsViewModel: PodcastsViewModel = viewModel(),
 ) {
     ListScreen("Add Podcast") {
         ListButton("Search Online") {
             backStack.add(SearchForPodcastScreen)
         }
         ListButton("Add Via RSS URL") {
-            podcastsViewModel.subscribe("https://rss.buzzsprout.com/813801.rss")
+            backStack.add(AddViaRssUrlScreen)
         }
+    }
+}
+
+@Serializable
+data object AddViaRssUrlScreen: NavKey
+
+@Composable
+fun AddViaRssUrl(
+    podcastsViewModel: PodcastsViewModel = viewModel()
+) {
+    ListScreen("Add Via RSS Url") {
+        val state = rememberTextFieldState()
+        ListText("Enter the RSS Url")
+        ListTextField(
+            state = state,
+            onKeyboardAction = { performDefaultAction ->
+                podcastsViewModel.subscribe(state.text.toString())
+                performDefaultAction()
+            }
+        )
     }
 }
 
@@ -54,10 +74,15 @@ fun SearchForPodcast(
 
         // TODO: add loading indicator
 
-        val searchResults by applePodcastViewModel.searchState.collectAsStateWithLifecycle()
+        val searchState by applePodcastViewModel.searchState.collectAsStateWithLifecycle()
+
+        if (searchState.isLoading) {
+            ListText("Loading...")
+            return@ListScreen
+        }
 
         LazyColumn() {
-            items(searchResults) { result ->
+            items(searchState.results) { result ->
                 ListButton(result.name) {
                     podcastsViewModel.subscribe(result.url)
                 }
