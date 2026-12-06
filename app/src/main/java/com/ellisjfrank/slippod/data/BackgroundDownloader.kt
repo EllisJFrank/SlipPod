@@ -63,7 +63,7 @@ class BackgroundDownloader @AssistedInject constructor(
     }
 
     override suspend fun doWork(): Result {
-        setForeground(getForegroundInfo())
+//        setForeground(getForegroundInfo())
 
 
         return withContext(Dispatchers.IO) {

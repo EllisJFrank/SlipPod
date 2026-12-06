@@ -165,7 +165,6 @@ fun ListButton(
         contentPadding = contentPadding,
         modifier = modifier
             .onFocusChanged { focusState ->
-                Log.d("ListScreen", "focus state changed")
                 if (focusState.isFocused) {
                     backgroundColor = focusedColor
                     textColor = onSecondary
