@@ -47,16 +47,34 @@ fun Podcast(
             podcastViewModel.refresh()
         }
 
-        EscapableListRow(contentPadding = PaddingValues(0.dp)) { focusRequester ->
-            LazyColumn(
-                modifier = Modifier.focusRequester(focusRequester)
-            ) {
-                items(podcastState?.rssChannel?.items.orEmpty().size) { index ->
-                    val episode = podcastState?.rssChannel?.items[index]
+        ListButton("Episodes") {
+            backStack.add(EpisodesScreen(podcastUrl))
+        }
+    }
+}
 
-                    ListButton(episode?.title.orEmpty()) {
-                        backStack.add(EpisodeScreen(podcastState?.url.orEmpty(), index))
-                    }
+@Serializable
+data class EpisodesScreen(
+    val podcastUrl: String,
+): NavKey
+
+@Composable
+fun Episodes(
+    podcastUrl: String,
+    backStack: NavBackStack<NavKey>,
+    podcastsViewModel: PodcastsViewModel = viewModel()
+) {
+    val podcastsState by podcastsViewModel.podcastsState.collectAsStateWithLifecycle()
+    val podcastViewModel = remember { podcastsState.subscribedPodcasts[podcastUrl] } ?: return
+    val podcastState by podcastViewModel.podcastState.collectAsStateWithLifecycle()
+
+    ListScreen(podcastState?.rssChannel?.title.orEmpty()) {
+        LazyColumn {
+            items(podcastState?.rssChannel?.items.orEmpty().size) { index ->
+                val episode = podcastState?.rssChannel?.items[index]
+
+                ListButton(episode?.title.orEmpty()) {
+                    backStack.add(EpisodeScreen(podcastState?.url.orEmpty(), index))
                 }
             }
         }
