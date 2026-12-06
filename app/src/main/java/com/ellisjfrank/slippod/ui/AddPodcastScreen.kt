@@ -23,15 +23,34 @@ data object AddPodcastScreen : NavKey
 @Composable
 fun AddPodcast(
     backStack: NavBackStack<NavKey>,
-    podcastsViewModel: PodcastsViewModel = viewModel(),
 ) {
     ListScreen("Add Podcast") {
         ListButton("Search Online") {
             backStack.add(SearchForPodcastScreen)
         }
         ListButton("Add Via RSS URL") {
-            podcastsViewModel.subscribe("https://rss.buzzsprout.com/813801.rss")
+            backStack.add(AddViaRssUrlScreen)
         }
+    }
+}
+
+@Serializable
+data object AddViaRssUrlScreen: NavKey
+
+@Composable
+fun AddViaRssUrl(
+    podcastsViewModel: PodcastsViewModel = viewModel()
+) {
+    ListScreen("Add Via RSS Url") {
+        val state = rememberTextFieldState()
+        ListText("Enter the RSS Url")
+        ListTextField(
+            state = state,
+            onKeyboardAction = { performDefaultAction ->
+                podcastsViewModel.subscribe(state.text.toString())
+                performDefaultAction()
+            }
+        )
     }
 }
 
