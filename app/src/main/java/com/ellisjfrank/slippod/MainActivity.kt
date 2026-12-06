@@ -23,6 +23,8 @@ import com.ellisjfrank.slippod.player.AudioPlayerService
 import com.ellisjfrank.slippod.player.SleepTimer
 import com.ellisjfrank.slippod.ui.AddPodcast
 import com.ellisjfrank.slippod.ui.AddPodcastScreen
+import com.ellisjfrank.slippod.ui.AddViaRssUrl
+import com.ellisjfrank.slippod.ui.AddViaRssUrlScreen
 import com.ellisjfrank.slippod.ui.ClearStorage
 import com.ellisjfrank.slippod.ui.ClearStorageLoading
 import com.ellisjfrank.slippod.ui.ClearStorageLoadingScreen
@@ -142,6 +144,7 @@ class MainActivity : ComponentActivity() {
                         }
                         entry<SleepTimerScreen> { SleepTimer() }
                         entry<RecentlyPlayedScreen> { RecentlyPlayed() }
+                        entry<AddViaRssUrlScreen> { AddViaRssUrl() }
                     }
                 )
             }
