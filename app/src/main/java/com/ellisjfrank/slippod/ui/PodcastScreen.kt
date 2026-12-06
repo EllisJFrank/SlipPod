@@ -3,6 +3,8 @@ package com.ellisjfrank.slippod.ui
 import android.content.Context
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,7 +23,9 @@ import com.ellisjfrank.slippod.ui.commonui.EscapableListRow
 import com.ellisjfrank.slippod.ui.commonui.ListButton
 import com.ellisjfrank.slippod.ui.commonui.ListScreen
 import com.ellisjfrank.slippod.ui.commonui.ListText
+import com.ellisjfrank.slippod.ui.commonui.ListTextField
 import com.ellisjfrank.slippod.ui.commonui.ListTextScrollable
+import com.prof18.rssparser.model.RssItem
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -71,7 +75,7 @@ data class EpisodesScreen(
 fun Episodes(
     podcastUrl: String,
     backStack: NavBackStack<NavKey>,
-    podcastsViewModel: PodcastsViewModel = viewModel()
+    podcastsViewModel: PodcastsViewModel = viewModel(),
 ) {
     val podcastsState by podcastsViewModel.podcastsState.collectAsStateWithLifecycle()
     val podcastViewModel = remember { podcastsState.subscribedPodcasts[podcastUrl] } ?: return
@@ -84,8 +88,48 @@ fun Episodes(
             false -> "Off"
         }
 
+        var searchActive by remember { mutableStateOf(false) }
+
+        ListButton("Search") {
+            searchActive = !searchActive
+        }
+
+        val searchFieldState = rememberTextFieldState()
+        // Search term only gets updated on keyboard action, otherwise it can get laggy performing a new search on every key input
+        var searchTerm by remember { mutableStateOf("") }
+
+        if (searchActive) {
+            ListTextField(
+                state = searchFieldState,
+                onKeyboardAction = { performDefaultAction ->
+                    performDefaultAction()
+                    searchTerm = searchFieldState.text.toString()
+                    searchActive = true
+                }
+            )
+        }
+
         ListButton("Only Show Downloads: $onlyShowDownloadsText") {
             onlyShowDownloads = !onlyShowDownloads
+        }
+
+        var episodesMap: MutableMap<Int, RssItem> = remember { mutableMapOf() }
+
+        for (index in podcastState.rssChannel?.items.orEmpty().indices) {
+            episodesMap[index] = podcastState.rssChannel?.items.orEmpty()[index]
+        }
+
+        if (onlyShowDownloads) {
+            episodesMap = episodesMap.filter { (index, _) ->
+                val episodeState by podcastViewModel.getEpisodeState(index).collectAsStateWithLifecycle()
+                episodeState.downloadState == EpisodeDownloadState.DOWNLOADED
+            }.toMutableMap()
+        }
+
+        if (searchActive) {
+            episodesMap = episodesMap.filter { (_, episode) ->
+                episode.title.orEmpty().contains(searchTerm, ignoreCase = true)
+            }.toMutableMap()
         }
 
         EscapableListRow(
@@ -94,20 +138,9 @@ fun Episodes(
             LazyColumn(
                 modifier = Modifier.focusRequester(focusRequester)
             ) {
-                items(podcastState.rssChannel?.items.orEmpty().size) { index ->
-                    val episode = podcastState.rssChannel?.items[index]
-                    val episodeState by podcastViewModel.getEpisodeState(index).collectAsStateWithLifecycle()
-
-                    if (onlyShowDownloads) {
-                        if (episodeState.downloadState == EpisodeDownloadState.DOWNLOADED) {
-                            ListButton(episode?.title.orEmpty()) {
-                                backStack.add(EpisodeScreen(podcastState.url.orEmpty(), index))
-                            }
-                        }
-                    } else {
-                        ListButton(episode?.title.orEmpty()) {
-                            backStack.add(EpisodeScreen(podcastState.url.orEmpty(), index))
-                        }
+                items(items = episodesMap.entries.toList()) { (index, episode) ->
+                    ListButton(episode.title.orEmpty()) {
+                        backStack.add(EpisodeScreen(podcastState.url.orEmpty(), index))
                     }
                 }
             }
