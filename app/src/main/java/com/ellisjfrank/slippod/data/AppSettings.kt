@@ -28,6 +28,9 @@ import kotlinx.serialization.json.Json
 import java.io.InputStream
 import java.io.OutputStream
 
+// TODO: turn app settings into a map, so that settings can be added and removed without breaking the serialization format
+// Another side bonus of that is that the settings screen could be turned into a lazy column that automatically updates with
+// new settings when they are added here
 @Serializable
 data class AppSettings(
     val storageDirectory: String?,
@@ -106,6 +109,12 @@ class AppSettingsRepository @Inject constructor(@ApplicationContext val context:
             appSettings.copy(downloadInBackground = newValue)
         }
     }
+
+    suspend fun setNumberOfEpisodesToDownload(newValue: Int) {
+        context.settingsDataStore.updateData { appSettings ->
+            appSettings.copy(numberOfEpisodesToDownload = newValue)
+        }
+    }
 }
 
 @HiltViewModel
@@ -141,6 +150,17 @@ class AppSettingsViewModel @Inject constructor(
             } catch (e: Exception) {
                 uiNotifier.post("Could not set download in background")
                 Log.e(this::class.simpleName, "could not set download in background: $e")
+            }
+        }
+    }
+
+    fun setNumberOfEpisodesToDownload(newValue: Int) {
+        viewModelScope.launch {
+            try {
+                appSettingsRepository.setNumberOfEpisodesToDownload(newValue)
+            } catch (e: Exception) {
+                uiNotifier.post("Could not number of episodes to download")
+                Log.e(this::class.simpleName, "could not set number of episodes to download: $e")
             }
         }
     }
