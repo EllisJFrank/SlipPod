@@ -74,13 +74,13 @@ fun Episodes(
     val podcastViewModel = remember { podcastsState.subscribedPodcasts[podcastUrl] } ?: return
     val podcastState by podcastViewModel.podcastState.collectAsStateWithLifecycle()
 
-    ListScreen(podcastState?.rssChannel?.title.orEmpty()) {
+    ListScreen(podcastState.rssChannel?.title.orEmpty()) {
         LazyColumn {
-            items(podcastState?.rssChannel?.items.orEmpty().size) { index ->
-                val episode = podcastState?.rssChannel?.items[index]
+            items(podcastState.rssChannel?.items.orEmpty().size) { index ->
+                val episode = podcastState.rssChannel?.items[index]
 
                 ListButton(episode?.title.orEmpty()) {
-                    backStack.add(EpisodeScreen(podcastState?.url.orEmpty(), index))
+                    backStack.add(EpisodeScreen(podcastState.url.orEmpty(), index))
                 }
             }
         }
