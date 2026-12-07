@@ -1,5 +1,6 @@
 package com.ellisjfrank.slippod.ui
 
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.annotation.OptIn
 import androidx.compose.foundation.Image
@@ -21,6 +22,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.media3.common.util.Log
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.material3.buttons.PlayPauseButton
 import androidx.media3.ui.compose.material3.indicator.BufferingIndicator
@@ -66,11 +68,19 @@ fun NowPlaying(
                 ) {
                     val artworkBmp = mediaController.mediaMetadata.artworkData
                         ?: return@ListRow
-                    val bitmap = BitmapFactory.decodeByteArray(
+
+                    // Despite decodeByteArray not returning a nullable type, it can be null
+                    // Without this check, it can lead to rare NullPointerExceptions
+                    val bitmap: Bitmap? = BitmapFactory.decodeByteArray(
                         artworkBmp,
                         0,
                         artworkBmp.size
                     )
+                    if (bitmap == null) {
+                        Log.w("NowPlayingScreen", "decodeByteArray returned null")
+                        return@ListRow
+                    }
+
                     Image(
                         bitmap.asImageBitmap(),
                         contentDescription = "Artwork",
