@@ -69,13 +69,14 @@ fun NowPlaying(
                     val artworkBmp = mediaController.mediaMetadata.artworkData
                         ?: return@ListRow
 
-                    // Despite decodeByteArray not returning a nullable type, it can be null
-                    // Without this check, it can lead to rare NullPointerExceptions
                     val bitmap: Bitmap? = BitmapFactory.decodeByteArray(
                         artworkBmp,
                         0,
                         artworkBmp.size
                     )
+
+                    // Despite decodeByteArray not returning a nullable type, it can be null
+                    // Without this check, it can lead to rare NullPointerExceptions
                     if (bitmap == null) {
                         Log.w("NowPlayingScreen", "decodeByteArray returned null")
                         return@ListRow
