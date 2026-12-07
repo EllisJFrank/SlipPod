@@ -2,6 +2,9 @@
 
 Simple Flip Podcasts, a lightweight podcast client for d-pad based android devices.
 
+<img width="640" height="960" alt="slip-pod-fast" src="https://github.com/user-attachments/assets/66980805-4761-4910-bb8f-5c6e3d59ad4d" />
+
+
 ## Features
 * Designed for d-pad navigation
 * Sleep timer
