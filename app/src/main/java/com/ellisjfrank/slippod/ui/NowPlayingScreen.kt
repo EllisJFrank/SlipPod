@@ -90,22 +90,17 @@ fun NowPlaying(
                     horizontalArrangement = Arrangement.Center,
                     contentPadding = PaddingValues(0.dp)
                 ) {
-                    if (mediaController.isLoading) {
-                        BufferingIndicator(mediaController)
-                    } else {
-                        PlayPauseButton(
-                            mediaController,
-                            colors = IconButtonColors(
-                                containerColor = Color.Unspecified,
-                                disabledContentColor = MaterialTheme.colorScheme.onBackground,
-                                disabledContainerColor = Color.Unspecified,
-                                contentColor = MaterialTheme.colorScheme.primary
-                            ),
-                            modifier = Modifier
-                                .padding(0.dp)
-                        )
-                    }
-
+                    PlayPauseButton(
+                        mediaController,
+                        colors = IconButtonColors(
+                            containerColor = Color.Unspecified,
+                            disabledContainerColor = Color.Unspecified,
+                            disabledContentColor = MaterialTheme.colorScheme.onBackground,
+                            contentColor = MaterialTheme.colorScheme.primary
+                        ),
+                        modifier = Modifier
+                            .padding(0.dp)
+                    )
                 }
                 ListRow(
                     horizontalArrangement = Arrangement.Center
